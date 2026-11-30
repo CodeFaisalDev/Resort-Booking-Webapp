@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import bcrypt from "bcryptjs";
 import { sendMail } from "@/lib/mailer";
+import { getErrorMessage } from "@/lib/auth";
 
 function validatePassword(password: string): string | null {
   if (password.length < 8) {
@@ -109,8 +110,8 @@ export async function POST(req: Request) {
       needsVerification: true,
       email: targetGuest.email 
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Signup error:", error);
-    return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }

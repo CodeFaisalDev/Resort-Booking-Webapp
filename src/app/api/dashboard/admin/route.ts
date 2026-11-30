@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { authOptions, getErrorMessage, getSessionUser } from '@/lib/auth';
 
 export async function GET() {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || (session.user as any).type !== 'staff' || (session.user as any).role !== 'ADMIN') {
+    const user = getSessionUser(session);
+    if (!session || user?.type !== 'staff' || user?.role !== 'ADMIN') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -64,8 +65,11 @@ export async function GET() {
       staffList,
       reservations
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('API Dashboard Admin Error:', error);
-    return NextResponse.json({ error: error.message || 'Database fetch error' }, { status: 500 });
+    return NextResponse.json(
+      { error: getErrorMessage(error, 'Database fetch error') },
+      { status: 500 }
+    );
   }
 }

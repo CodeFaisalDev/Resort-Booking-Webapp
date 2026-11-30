@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { sendMail } from '@/lib/mailer';
+import { getErrorMessage } from '@/lib/auth';
 
 export async function POST(req: Request) {
   try {
@@ -66,8 +67,8 @@ export async function POST(req: Request) {
       success: true,
       message: 'A new verification code has been dispatched to your email.'
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Resend verification code error:', error);
-    return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }

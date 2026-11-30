@@ -29,7 +29,7 @@ export default function AnimateOnScroll({
     const el = containerRef.current;
     if (!el) return;
 
-    let ctx = gsap.context(() => {
+    const ctx = gsap.context(() => {
       const delayInSec = delay / 1000;
 
       if (variant === 'fade-up') {

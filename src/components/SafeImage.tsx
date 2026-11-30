@@ -1,8 +1,9 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import Image from 'next/image';
 
-const DEFAULT_FALLBACK = 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1200&q=80';
+const DEFAULT_FALLBACK =
+  'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1200&q=80';
 
 interface SafeImageProps {
   src?: string;
@@ -23,17 +24,14 @@ export default function SafeImage({
   width,
   height,
   priority = false,
-  sizes
+  sizes,
 }: SafeImageProps) {
-  const [imgSrc, setImgSrc] = useState<string>(src || DEFAULT_FALLBACK);
-
-  useEffect(() => {
-    setImgSrc(src || DEFAULT_FALLBACK);
-  }, [src]);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const activeSrc = !src || failedSrc === src ? DEFAULT_FALLBACK : src;
 
   return (
     <Image
-      src={imgSrc}
+      src={activeSrc}
       alt={alt}
       fill={fill}
       width={!fill ? width || 800 : undefined}
@@ -42,8 +40,8 @@ export default function SafeImage({
       sizes={sizes || '(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'}
       unoptimized
       onError={() => {
-        if (imgSrc !== DEFAULT_FALLBACK) {
-          setImgSrc(DEFAULT_FALLBACK);
+        if (src && failedSrc !== src) {
+          setFailedSrc(src);
         }
       }}
       className={className}

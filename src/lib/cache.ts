@@ -13,7 +13,7 @@ interface CacheEntry<T> {
 }
 
 class MemoryCache {
-  private store = new Map<string, CacheEntry<any>>();
+  private store = new Map<string, CacheEntry<unknown>>();
 
   /**
    * Get cached data, or execute the fetcher and cache the result.

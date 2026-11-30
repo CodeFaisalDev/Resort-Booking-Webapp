@@ -142,7 +142,7 @@ export function CheckoutPageSkeleton() {
 
 export function GlobalPageSkeleton() {
   return (
-    <div className="min-h-screen bg-[#0C0A09] flex flex-col items-center justify-center p-6 space-y-6">
+    <div className="min-h-screen bg-[#141414] flex flex-col items-center justify-center p-6 space-y-6">
       <div className="flex items-center gap-3">
         <Skeleton className="h-10 w-10 rounded-2xl bg-white/10 animate-pulse" />
         <Skeleton className="h-6 w-40 rounded-lg bg-white/10 animate-pulse" />

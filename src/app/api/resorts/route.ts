@@ -3,43 +3,54 @@ import { prisma } from '@/lib/db';
 import { cache } from '@/lib/cache';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
+import { Prisma } from '@prisma/client';
+
+interface SessionUser {
+  type?: string;
+  role?: string;
+}
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
-  const page = parseInt(searchParams.get('page') || '1');
-  const limit = parseInt(searchParams.get('limit') || '6');
-  const query = searchParams.get('query') || '';
-  const type = searchParams.get('type') || 'all';
+  const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+  const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '6', 10) || 6));
+  const query = (searchParams.get('query') || '').trim();
+  const type = (searchParams.get('type') || 'all').trim();
 
   const offset = (page - 1) * limit;
 
-  // Build filter options
-  const filter: any = {};
+  const andClauses: Prisma.ResortWhereInput[] = [];
 
   if (query) {
-    filter.OR = [
-      { name: { contains: query, mode: 'insensitive' } },
-      { location: { contains: query, mode: 'insensitive' } },
-      { description: { contains: query, mode: 'insensitive' } }
-    ];
+    andClauses.push({
+      OR: [
+        { name: { contains: query, mode: 'insensitive' } },
+        { location: { contains: query, mode: 'insensitive' } },
+        { description: { contains: query, mode: 'insensitive' } },
+      ],
+    });
   }
 
-  // Filter based on keywords in location/name
   if (type !== 'all') {
     let keywords: string[] = [];
-    if (type === 'tropical') keywords = ['Bali', 'Hawaii', 'Fiji', 'Maldives'];
-    else if (type === 'alpine') keywords = ['Alps', 'Aspen', 'Swiss'];
-    else if (type === 'coastal') keywords = ['Amalfi', 'Santorini', 'Bahamas'];
-    else if (type === 'forest') keywords = ['Kyoto', 'Forest', 'Eco'];
+    if (type === 'tropical') keywords = ['Bali', 'Hawaii', 'Fiji', 'Maldives', 'Tropical', 'Lagoon'];
+    else if (type === 'alpine') keywords = ['Alps', 'Aspen', 'Swiss', 'Mountain', 'Chalet'];
+    else if (type === 'coastal') keywords = ['Amalfi', 'Santorini', 'Bahamas', 'Coastal', 'Cliff'];
+    else if (type === 'forest') keywords = ['Kyoto', 'Forest', 'Eco', 'Jungle', 'Wood'];
 
     if (keywords.length > 0) {
-      filter.OR = keywords.map(kw => ({
-        name: { contains: kw, mode: 'insensitive' }
-      }));
+      andClauses.push({
+        OR: keywords.flatMap((kw) => [
+          { name: { contains: kw, mode: 'insensitive' } },
+          { location: { contains: kw, mode: 'insensitive' } },
+        ]),
+      });
     }
   }
 
-  // Unique cache key based on query parameters
+  const filter: Prisma.ResortWhereInput =
+    andClauses.length > 0 ? { AND: andClauses } : {};
+
   const cacheKey = `resorts:${page}:${limit}:${query}:${type}`;
 
   try {
@@ -55,38 +66,37 @@ export async function GET(req: Request) {
             include: {
               rooms: {
                 include: {
-                  roomType: true
-                }
-              }
-            }
+                  roomType: true,
+                },
+              },
+            },
           }),
-          prisma.resort.count({ where: filter })
+          prisma.resort.count({ where: filter }),
         ]);
 
-        const serializedResorts = resorts.map(resort => ({
+        const serializedResorts = resorts.map((resort) => ({
           ...resort,
           latitude: Number(resort.latitude),
           longitude: Number(resort.longitude),
-          rooms: resort.rooms.map(room => ({
+          rooms: resort.rooms.map((room) => ({
             ...room,
             roomType: {
               ...room.roomType,
-              basePrice: Number(room.roomType.basePrice)
-            }
-          }))
+              basePrice: Number(room.roomType.basePrice),
+            },
+          })),
         }));
 
         return {
           resorts: serializedResorts,
           total,
           page,
-          totalPages: Math.ceil(total / limit)
+          totalPages: Math.max(1, Math.ceil(total / limit)),
         };
       },
-      120 // Cache for 2 minutes — resort data rarely changes
+      120
     );
 
-    // Add CDN cache headers for Vercel Edge Network
     return NextResponse.json(result, {
       headers: {
         'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
@@ -100,20 +110,21 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    // 1. Authorize session (must be admin)
     const session = await getServerSession(authOptions);
-    if (!session || (session.user as any).type !== 'staff' || (session.user as any).role !== 'ADMIN') {
+    const user = session?.user as SessionUser | undefined;
+    if (!session || user?.type !== 'staff' || user?.role !== 'ADMIN') {
       return NextResponse.json({ error: 'Unauthorized access.' }, { status: 401 });
     }
 
-    // 2. Extract and validate payload parameters
     const { name, description, location, latitude, longitude, images, rating } = await req.json();
 
     if (!name || !description || !location || latitude === undefined || longitude === undefined) {
-      return NextResponse.json({ error: 'Missing required parameters (name, description, location, latitude, longitude).' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'Missing required parameters (name, description, location, latitude, longitude).' },
+        { status: 400 }
+      );
     }
 
-    // 3. Create the new resort record
     const newResort = await prisma.resort.create({
       data: {
         name,
@@ -122,19 +133,19 @@ export async function POST(req: Request) {
         latitude: parseFloat(latitude),
         longitude: parseFloat(longitude),
         images: Array.isArray(images) ? images : [],
-        rating: rating !== undefined ? parseFloat(rating) : 5.0
-      }
+        rating: rating !== undefined ? parseFloat(rating) : 5.0,
+      },
     });
 
-    // 4. Invalidate all stale resort cache entries
     cache.invalidatePrefix('resorts');
 
     return NextResponse.json({
       message: 'Resort registered successfully.',
-      resort: newResort
+      resort: newResort,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Internal server error';
     console.error('Create Resort API Error:', error);
-    return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

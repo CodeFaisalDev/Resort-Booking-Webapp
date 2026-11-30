@@ -1,20 +1,22 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
+import { Prisma } from '@prisma/client';
 import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { authOptions, getErrorMessage, getSessionUser } from '@/lib/auth';
 import bcrypt from 'bcryptjs';
 
 export async function PUT(req: Request) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || (session.user as any).type !== 'guest') {
+    const user = getSessionUser(session);
+    if (!session || user?.type !== 'guest' || !user?.id) {
       return NextResponse.json({ error: 'Unauthorized. Guest login required.' }, { status: 401 });
     }
 
-    const guestId = (session.user as any).id;
+    const guestId = user.id;
     const { fullName, phone, nationality, idProofNum, password } = await req.json();
 
-    const updateData: any = {};
+    const updateData: Prisma.GuestUpdateInput = {};
     if (fullName) updateData.fullName = fullName;
     if (phone) updateData.phone = phone;
     if (nationality) updateData.nationality = nationality;
@@ -33,15 +35,18 @@ export async function PUT(req: Request) {
         phone: true,
         nationality: true,
         idProofNum: true,
-        isVerified: true
-      }
+        isVerified: true,
+      },
     });
 
     return NextResponse.json({
       message: 'Profile updated successfully!',
-      guest: updatedGuest
+      guest: updatedGuest,
     });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || 'Failed to update profile.' }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json(
+      { error: getErrorMessage(error, 'Failed to update profile.') },
+      { status: 500 }
+    );
   }
 }

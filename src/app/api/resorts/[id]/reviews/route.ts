@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { authOptions, getErrorMessage, getSessionUser } from '@/lib/auth';
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -30,20 +30,21 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         guestNationality: r.guest.nationality
       }))
     });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || (session.user as any).type !== 'guest') {
+    const user = getSessionUser(session);
+    if (!session || user?.type !== 'guest' || !user?.id) {
       return NextResponse.json({ error: 'Please sign in as a Guest to post a review.' }, { status: 401 });
     }
 
     const { id: resortId } = await params;
-    const guestId = (session.user as any).id;
+    const guestId = user.id;
 
     const { rating, title, comment } = await req.json();
 
@@ -101,7 +102,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       },
       newResortRating: updatedAvg
     });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || 'Failed to submit review.' }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json(
+      { error: getErrorMessage(error, 'Failed to submit review.') },
+      { status: 500 }
+    );
   }
 }

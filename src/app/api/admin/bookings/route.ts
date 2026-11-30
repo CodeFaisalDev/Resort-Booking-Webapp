@@ -1,14 +1,15 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { authOptions, getErrorMessage, getSessionUser } from '@/lib/auth';
 import { sendMail } from '@/lib/mailer';
 
 // GET: Retrieve all reservations for the admin panel
 export async function GET() {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || (session.user as any).type !== 'staff' || (session.user as any).role !== 'ADMIN') {
+    const user = getSessionUser(session);
+    if (!session || user?.type !== 'staff' || user?.role !== 'ADMIN') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -36,9 +37,9 @@ export async function GET() {
     });
 
     return NextResponse.json(reservations);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Admin Fetch Bookings API Error:', error);
-    return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }
 
@@ -46,7 +47,8 @@ export async function GET() {
 export async function PUT(req: Request) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || (session.user as any).type !== 'staff' || (session.user as any).role !== 'ADMIN') {
+    const user = getSessionUser(session);
+    if (!session || user?.type !== 'staff' || user?.role !== 'ADMIN') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -263,9 +265,12 @@ export async function PUT(req: Request) {
               console.error('Dodo Mid-stay Refund Failed:', refundData);
               refundErrorMsg = refundData.message || 'Dodo Payments Refund API rejected the request.';
             }
-          } catch (e: any) {
+          } catch (e: unknown) {
             console.error('Dodo Mid-stay Refund Request Error:', e);
-            refundErrorMsg = e.message || 'Network error connecting to Dodo Payments Refund API.';
+            refundErrorMsg = getErrorMessage(
+              e,
+              'Network error connecting to Dodo Payments Refund API.'
+            );
           }
         } else {
           refundErrorMsg = 'Dodo Payments API Key or Payment ID not found.';
@@ -380,8 +385,8 @@ export async function PUT(req: Request) {
     }
 
     return NextResponse.json({ error: 'Invalid action parameter.' }, { status: 400 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Admin Perform Action API Error:', error);
-    return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }

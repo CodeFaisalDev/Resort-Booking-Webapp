@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import bcrypt from 'bcryptjs';
+import { getErrorMessage } from '@/lib/auth';
 
 function validatePassword(password: string): string | null {
   if (password.length < 8) {
@@ -37,7 +38,7 @@ export async function POST(req: Request) {
     const cleanEmail = email.trim().toLowerCase();
 
     // Check if user is Guest or Staff
-    let guest = await prisma.guest.findUnique({ where: { email: cleanEmail } });
+    const guest = await prisma.guest.findUnique({ where: { email: cleanEmail } });
     let staff = null;
 
     if (!guest) {
@@ -85,8 +86,8 @@ export async function POST(req: Request) {
     return NextResponse.json({
       message: 'Your password has been updated successfully. You can now sign in with your new password.'
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Reset password error:', error);
-    return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }

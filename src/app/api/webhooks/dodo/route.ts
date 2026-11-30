@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { sendMail } from '@/lib/mailer';
+import { getErrorMessage } from '@/lib/auth';
 import crypto from 'crypto';
 
 /**
@@ -297,8 +298,8 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json({ message: 'Webhook processed successfully' });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Webhook processing error:', error);
-    return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }

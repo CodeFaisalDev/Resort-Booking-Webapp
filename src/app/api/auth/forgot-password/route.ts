@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { sendMail } from '@/lib/mailer';
+import { getErrorMessage } from '@/lib/auth';
 
 export async function POST(req: Request) {
   try {
@@ -12,14 +13,19 @@ export async function POST(req: Request) {
 
     const cleanEmail = email.trim().toLowerCase();
 
-    // Check if user is Guest or Staff
     let userType: 'guest' | 'staff' | null = null;
-    let targetUser: any = await prisma.guest.findUnique({ where: { email: cleanEmail } });
+    let targetUser: { id: string; fullName: string } | null = await prisma.guest.findUnique({
+      where: { email: cleanEmail },
+      select: { id: true, fullName: true },
+    });
 
     if (targetUser) {
       userType = 'guest';
     } else {
-      targetUser = await prisma.staff.findUnique({ where: { email: cleanEmail } });
+      targetUser = await prisma.staff.findUnique({
+        where: { email: cleanEmail },
+        select: { id: true, fullName: true },
+      });
       if (targetUser) {
         userType = 'staff';
       }
@@ -77,8 +83,8 @@ export async function POST(req: Request) {
       message: 'Password reset code dispatched to your email.',
       email: cleanEmail
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Forgot password error:', error);
-    return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }

@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,450;1,450&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -7,20 +6,21 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-serif);
-  
-  /* Vertex custom theme colors */
-  --color-brand-accent: var(--primary);
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, monospace;
+  --font-serif: var(--font-serif), Georgia, serif;
+  --font-heading: var(--font-serif), Georgia, serif;
+
+  /* Quiet Luxury Editorial Theme Colors */
+  --color-brand-accent: #B9784F;
   --color-brand-accent-hover: #9F6038;
   --color-brand-charcoal: #141414;
   --color-brand-deep: #0D0D0D;
   --color-brand-light-bg: #F6F4F2;
   --color-brand-card: #1A1A1A;
-  --color-brand-hairline-dark: rgba(255, 255, 255, 0.07);
-  --color-brand-hairline-light: rgba(0, 0, 0, 0.07);
-  
+  --color-brand-hairline-dark: rgba(255, 255, 255, 0.08);
+  --color-brand-hairline-light: rgba(0, 0, 0, 0.08);
+
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -60,18 +60,17 @@
 }
 
 :root {
-  /* Default to dark editorial layout matching Vertex */
   --background: #141414;
   --foreground: #F2F2F2;
   --card: #1A1A1A;
   --card-foreground: #E5E5E5;
   --popover: #1A1A1A;
   --popover-foreground: #E5E5E5;
-  --primary: #B9784F; /* Terracotta sand */
+  --primary: #B9784F;
   --primary-foreground: #FFFFFF;
-  --secondary: #2C2C2C;
+  --secondary: #262626;
   --secondary-foreground: #E5E5E5;
-  --muted: #262626;
+  --muted: #222222;
   --muted-foreground: #A0A0A0;
   --accent: #B9784F;
   --accent-foreground: #FFFFFF;
@@ -79,60 +78,91 @@
   --border: rgba(255, 255, 255, 0.08);
   --input: rgba(255, 255, 255, 0.08);
   --ring: #B9784F;
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
+  --chart-1: #B9784F;
+  --chart-2: #D4A373;
+  --chart-3: #8A8A8A;
+  --chart-4: #525700;
+  --chart-5: #2C2C2C;
+  --radius: 0.75rem;
   --sidebar: #141414;
   --sidebar-foreground: #F2F2F2;
   --sidebar-primary: #B9784F;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #2C2C2C;
+  --sidebar-accent: #242424;
   --sidebar-accent-foreground: #FFFFFF;
   --sidebar-border: rgba(255, 255, 255, 0.08);
   --sidebar-ring: #B9784F;
-  
-  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
-  --font-serif: 'Playfair Display', Georgia, serif;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-    font-family: var(--font-sans);
-    overflow-x: hidden;
-  }
   html {
     @apply font-sans;
-    overflow-x: hidden;
-    scroll-behavior: auto; /* GSAP handles scroll animation, not CSS */
+    overflow-x: clip;
+    scroll-behavior: auto;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground;
+    overflow-x: clip;
   }
 }
 
-/* Animations & Scrollbar overrides */
+/* Animations */
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(15px); }
+  from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
 }
 .animate-fade-in {
-  animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes slideUp {
-  from { opacity: 0; transform: translateY(30px); }
+  from { opacity: 0; transform: translateY(24px); }
   to { opacity: 1; transform: translateY(0); }
 }
 .animate-slide-up {
-  animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: slideUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes modalFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes modalZoomIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+.animate-modal-fade {
+  animation: modalFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.animate-modal-zoom {
+  animation: modalZoomIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes slowSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.animate-spin-slow {
+  animation: slowSpin 18s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-slide-up,
+  .animate-modal-fade,
+  .animate-modal-zoom,
+  .animate-spin-slow {
+    animation: none !important;
+  }
+}
+
+/* Scrollbar utilities */
 .scrollbar-none::-webkit-scrollbar {
   display: none;
 }
@@ -141,7 +171,6 @@
   scrollbar-width: none;
 }
 
-/* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -173,21 +202,43 @@
   position: fixed;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(180deg, rgba(20, 20, 20, 0.4) 0%, rgba(20, 20, 20, 0.85) 100%);
+  background: linear-gradient(180deg, rgba(20, 20, 20, 0.42) 0%, rgba(20, 20, 20, 0.88) 100%);
   pointer-events: none;
 }
 
-/* Leaflet dark theme styling */
+/* Leaflet dark editorial styling */
 .leaflet-container {
-  background: #141414 !important;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #0d0d0d !important;
+  font-family: var(--font-sans), system-ui, sans-serif !important;
+  outline: none;
 }
-.leaflet-container .leaflet-tile-container {
-  filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%) saturate(140%);
+.leaflet-container img.leaflet-tile {
+  mix-blend-mode: normal !important;
+  max-width: none !important;
+  max-height: none !important;
+}
+@keyframes mapBeaconPulse {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(185, 120, 79, 0.7);
+  }
+  70% {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 14px rgba(185, 120, 79, 0);
+  }
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(185, 120, 79, 0);
+  }
+}
+.map-beacon-pulse {
+  animation: mapBeaconPulse 2.4s cubic-bezier(0.24, 0, 0.38, 1) infinite;
 }
 .leaflet-bar {
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  box-shadow: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+  border-radius: 10px !important;
+  overflow: hidden;
 }
 .leaflet-bar a {
   background-color: #1A1A1A !important;
@@ -196,44 +247,57 @@
   transition: all 0.2s ease;
 }
 .leaflet-bar a:hover {
-  background-color: #2C2C2C !important;
+  background-color: #262626 !important;
   color: #B9784F !important;
 }
 .leaflet-control-attribution {
-  background: rgba(26, 26, 26, 0.8) !important;
+  background: rgba(20, 20, 20, 0.85) !important;
   color: #8a8a8a !important;
   font-size: 9px !important;
   border-top-left-radius: 8px;
 }
-.custom-map-marker {
+.leaflet-control-attribution a {
+  color: #B9784F !important;
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: #1A1A1A !important;
+  color: #F2F2F2 !important;
+  border: 1px solid rgba(185, 120, 79, 0.35) !important;
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.65) !important;
+}
+.leaflet-popup-content-wrapper {
+  border-radius: 14px !important;
+}
+.leaflet-popup-close-button {
+  color: #A0A0A0 !important;
+}
+.leaflet-popup-close-button:hover {
+  color: #FFFFFF !important;
+}
+.custom-map-marker,
+.custom-map-pin,
+.custom-map-pin-active {
   background: transparent !important;
   border: none !important;
 }
-
-/* Modal animations */
-@keyframes modalFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+.custom-map-tooltip {
+  background-color: #1A1A1A !important;
+  color: #F2F2F2 !important;
+  border: 1px solid rgba(185, 120, 79, 0.4) !important;
+  border-radius: 10px !important;
+  font-family: var(--font-sans), sans-serif !important;
+  font-size: 11px !important;
+  padding: 6px 10px !important;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.5) !important;
 }
-@keyframes modalZoomIn {
-  from { opacity: 0; transform: scale(0.95); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-.animate-modal-fade {
-  animation: modalFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-.animate-modal-zoom {
-  animation: modalZoomIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.custom-map-tooltip::before {
+  border-top-color: rgba(185, 120, 79, 0.4) !important;
 }
 
 /* ═══════════════════════════════════════════════════════════════════
    DARK-THEMED NATIVE FORM CONTROLS
-   All <select>, <option>, <input[type=date]> and browser-default
-   date/time picker chrome are styled here globally.
    ═══════════════════════════════════════════════════════════════════ */
-
-/* ── Select dropdowns ── */
 select {
   color-scheme: dark;
   background-color: rgba(255, 255, 255, 0.04);
@@ -261,10 +325,9 @@ select:focus {
 }
 
 select:hover {
-  border-color: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.16);
 }
 
-/* ── Option elements (browser dropdown list) ── */
 option {
   background-color: #1A1A1A;
   color: #E5E5E5;
@@ -279,7 +342,6 @@ option:hover {
   color: #B9784F;
 }
 
-/* ── Date / time / datetime-local inputs ── */
 input[type="date"],
 input[type="time"],
 input[type="datetime-local"],
@@ -312,18 +374,17 @@ input[type="time"]:hover,
 input[type="datetime-local"]:hover,
 input[type="month"]:hover,
 input[type="week"]:hover {
-  border-color: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.16);
 }
 
-/* Webkit calendar picker icon (Chrome/Edge/Safari) */
 input[type="date"]::-webkit-calendar-picker-indicator,
 input[type="time"]::-webkit-calendar-picker-indicator,
 input[type="datetime-local"]::-webkit-calendar-picker-indicator,
 input[type="month"]::-webkit-calendar-picker-indicator,
 input[type="week"]::-webkit-calendar-picker-indicator {
-  filter: invert(0.7) sepia(0.3) saturate(2) hue-rotate(340deg);
+  filter: invert(0.75) sepia(0.35) saturate(1.8) hue-rotate(340deg);
   cursor: pointer;
-  opacity: 0.7;
+  opacity: 0.75;
   transition: opacity 0.2s;
 }
 
@@ -335,18 +396,16 @@ input[type="week"]::-webkit-calendar-picker-indicator:hover {
   opacity: 1;
 }
 
-/* Webkit inner spin button (number/date steppers) */
 input::-webkit-inner-spin-button,
 input::-webkit-outer-spin-button {
   filter: invert(0.7);
 }
 
-/* Range slider */
 input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
   height: 4px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.1);
   border-radius: 4px;
   outline: none;
   cursor: pointer;
@@ -360,14 +419,14 @@ input[type="range"]::-webkit-slider-thumb {
   border-radius: 50%;
   background: var(--primary);
   border: 2px solid #141414;
-  box-shadow: 0 0 8px rgba(185, 120, 79, 0.4);
+  box-shadow: 0 0 10px rgba(185, 120, 79, 0.45);
   cursor: pointer;
   transition: transform 0.15s, box-shadow 0.15s;
 }
 
 input[type="range"]::-webkit-slider-thumb:hover {
   transform: scale(1.15);
-  box-shadow: 0 0 12px rgba(185, 120, 79, 0.6);
+  box-shadow: 0 0 14px rgba(185, 120, 79, 0.65);
 }
 
 input[type="range"]::-moz-range-thumb {
@@ -376,16 +435,14 @@ input[type="range"]::-moz-range-thumb {
   border-radius: 50%;
   background: var(--primary);
   border: 2px solid #141414;
-  box-shadow: 0 0 8px rgba(185, 120, 79, 0.4);
+  box-shadow: 0 0 10px rgba(185, 120, 79, 0.45);
   cursor: pointer;
 }
 
-/* ── Number input ── */
 input[type="number"] {
   color-scheme: dark;
 }
 
-/* ── Checkbox / Radio (for completeness) ── */
 input[type="checkbox"],
 input[type="radio"] {
   accent-color: var(--primary);

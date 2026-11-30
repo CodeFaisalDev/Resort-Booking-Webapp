@@ -1,36 +1,37 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
+import { RoomStatus } from '@prisma/client';
 import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { authOptions, getErrorMessage, getSessionUser } from '@/lib/auth';
 
-// 1. GET: Admin fetches list of all rooms and available staff to assign tasks
 export async function GET() {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || (session.user as any).type !== 'staff') {
+    const user = getSessionUser(session);
+    if (!session || user?.type !== 'staff') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const rooms = await prisma.room.findMany({
       include: { roomType: true },
-      orderBy: { roomNum: 'asc' }
+      orderBy: { roomNum: 'asc' },
     });
 
     const staffList = await prisma.staff.findMany({
-      select: { id: true, fullName: true, role: true }
+      select: { id: true, fullName: true, role: true },
     });
 
     return NextResponse.json({ rooms, staffList });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }
 
-// 2. POST: Admin assigns a task to a staff member (creates RoomAssignment)
 export async function POST(req: Request) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || (session.user as any).type !== 'staff' || (session.user as any).role !== 'ADMIN') {
+    const user = getSessionUser(session);
+    if (!session || user?.type !== 'staff' || user?.role !== 'ADMIN') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -40,10 +41,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Missing required parameters' }, { status: 400 });
     }
 
-    // Find if there is an active reservation for this room to link it
     const activeRes = await prisma.reservation.findFirst({
       where: { roomId, status: 'CONFIRMED' },
-      orderBy: { checkIn: 'desc' }
+      orderBy: { checkIn: 'desc' },
     });
 
     let finalReservationId = activeRes?.id;
@@ -57,47 +57,51 @@ export async function POST(req: Request) {
     }
 
     if (!finalReservationId) {
-      return NextResponse.json({ error: 'No reservations exist in the database. Housekeeping requires at least one reservation record to bind to.' }, { status: 400 });
+      return NextResponse.json(
+        {
+          error:
+            'No reservations exist in the database. Housekeeping requires at least one reservation record to bind to.',
+        },
+        { status: 400 }
+      );
     }
 
-    // Create RoomAssignment
     const assignment = await prisma.roomAssignment.create({
       data: {
         roomId,
         staffId,
         taskType,
         status: 'PENDING',
-        reservationId: finalReservationId
-      }
+        reservationId: finalReservationId,
+      },
     });
 
-    // Update Room status to DIRTY or MAINTENANCE if relevant to cleanliness or repairs
-    let nextStatus = null;
+    let nextStatus: RoomStatus | null = null;
     if (taskType === 'Repair') {
-      nextStatus = 'MAINTENANCE';
+      nextStatus = RoomStatus.MAINTENANCE;
     } else if (taskType === 'Turnover Cleaning' || taskType === 'Deep Sweep') {
-      nextStatus = 'DIRTY';
+      nextStatus = RoomStatus.DIRTY;
     }
 
     if (nextStatus) {
       await prisma.room.update({
         where: { id: roomId },
-        data: { status: nextStatus as any }
+        data: { status: nextStatus },
       });
     }
 
     return NextResponse.json({ message: 'Housekeeping task assigned successfully', assignment });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Assign task error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }
 
-// 3. PUT: Staff marks a task as COMPLETED (releases room to AVAILABLE)
 export async function PUT(req: Request) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || (session.user as any).type !== 'staff') {
+    const user = getSessionUser(session);
+    if (!session || user?.type !== 'staff') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -107,30 +111,27 @@ export async function PUT(req: Request) {
       return NextResponse.json({ error: 'Missing assignmentId' }, { status: 400 });
     }
 
-    // Find the assignment
     const assignment = await prisma.roomAssignment.findUnique({
-      where: { id: assignmentId }
+      where: { id: assignmentId },
     });
 
     if (!assignment) {
       return NextResponse.json({ error: 'Assignment not found' }, { status: 404 });
     }
 
-    // Update RoomAssignment status to COMPLETED
     await prisma.roomAssignment.update({
       where: { id: assignmentId },
-      data: { status: 'COMPLETED' }
+      data: { status: 'COMPLETED' },
     });
 
-    // Reset Room status to AVAILABLE
     await prisma.room.update({
       where: { id: assignment.roomId },
-      data: { status: 'AVAILABLE' }
+      data: { status: 'AVAILABLE' },
     });
 
     return NextResponse.json({ message: 'Task completed. Room released to AVAILABLE.' });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Complete task error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }

@@ -2,7 +2,32 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 import { prisma } from "./db";
 import bcrypt from "bcryptjs";
-import { AuthOptions } from "next-auth";
+import { AuthOptions, User } from "next-auth";
+
+export interface SessionUser {
+  id?: string;
+  name?: string | null;
+  email?: string | null;
+  role?: string;
+  type?: string;
+  department?: string;
+}
+
+export function getSessionUser(
+  session: { user?: unknown } | null | undefined
+): SessionUser | undefined {
+  return session?.user as SessionUser | undefined;
+}
+
+export function getErrorMessage(error: unknown, fallback = "Internal server error"): string {
+  return error instanceof Error ? error.message : fallback;
+}
+
+interface ExtendedAuthUser extends User {
+  role?: string;
+  type?: string;
+  department?: string;
+}
 
 export const authOptions: AuthOptions = {
   providers: [
@@ -15,111 +40,113 @@ export const authOptions: AuthOptions = {
       credentials: {
         email: { label: "Email", type: "text" },
         password: { label: "Password", type: "password" },
-        roleType: { label: "Role Type", type: "text" }
+        roleType: { label: "Role Type", type: "text" },
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
-        
+
         const { email, password, roleType } = credentials;
-        
-        if (roleType === 'STAFF') {
+
+        if (roleType === "STAFF") {
           const staff = await prisma.staff.findUnique({
             where: { email },
-            include: { department: true }
+            include: { department: true },
           });
           if (staff && bcrypt.compareSync(password, staff.password)) {
-            return {
+            const authUser: ExtendedAuthUser = {
               id: staff.id,
               name: staff.fullName,
               email: staff.email,
               role: staff.role,
-              type: 'staff',
-              department: staff.department.name
-            } as any;
+              type: "staff",
+              department: staff.department.name,
+            };
+            return authUser;
           }
         } else {
           const guest = await prisma.guest.findUnique({
-            where: { email }
+            where: { email },
           });
           if (guest && bcrypt.compareSync(password, guest.password)) {
             if (!guest.isVerified) return null;
-            return {
+            const authUser: ExtendedAuthUser = {
               id: guest.id,
               name: guest.fullName,
               email: guest.email,
-              role: 'GUEST',
-              type: 'guest'
-            } as any;
+              role: "GUEST",
+              type: "guest",
+            };
+            return authUser;
           }
         }
         return null;
-      }
-    })
+      },
+    }),
   ],
   callbacks: {
     async signIn({ user, account }) {
-      if (account?.provider === 'google') {
+      if (account?.provider === "google") {
         if (!user.email) return false;
 
-        // Strictly search or create in the Guest database table.
-        // Even if a Staff/Admin account exists with this email, Google login ONLY logs in as Guest.
         let guest = await prisma.guest.findUnique({
-          where: { email: user.email }
+          where: { email: user.email },
         });
 
         if (!guest) {
           guest = await prisma.guest.create({
             data: {
-              fullName: user.name || 'Google Guest',
+              fullName: user.name || "Google Guest",
               email: user.email,
-              password: '', // OAuth users do not use passwords
-              phone: '',
-              nationality: '',
-              idProofNum: '',
-              isVerified: true
-            }
+              password: "",
+              phone: "",
+              nationality: "",
+              idProofNum: "",
+              isVerified: true,
+            },
           });
         }
 
-        // Force session properties to strictly GUEST
-        user.id = guest.id;
-        (user as any).role = 'GUEST';
-        (user as any).type = 'guest';
-        delete (user as any).department;
+        const extUser = user as ExtendedAuthUser;
+        extUser.id = guest.id;
+        extUser.role = "GUEST";
+        extUser.type = "guest";
+        delete extUser.department;
       }
       return true;
     },
     async jwt({ token, user, account }) {
       if (user) {
-        token.id = user.id;
-        // If logged in via Google, strictly force GUEST role and type
-        if (account?.provider === 'google') {
-          token.role = 'GUEST';
-          token.type = 'guest';
+        const extUser = user as ExtendedAuthUser;
+        token.id = extUser.id;
+        if (account?.provider === "google") {
+          token.role = "GUEST";
+          token.type = "guest";
           delete token.department;
         } else {
-          token.role = (user as any).role || 'GUEST';
-          token.type = (user as any).type || 'guest';
-          token.department = (user as any).department;
+          token.role = extUser.role || "GUEST";
+          token.type = extUser.type || "guest";
+          token.department = extUser.department;
         }
       }
       return token;
     },
     async session({ session, token }) {
       if (session.user) {
-        (session.user as any).id = token.id;
-        (session.user as any).role = token.role;
-        (session.user as any).type = token.type;
-        (session.user as any).department = token.department;
+        const sessionUser = session.user as ExtendedAuthUser;
+        sessionUser.id = typeof token.id === "string" ? token.id : "";
+        sessionUser.role = typeof token.role === "string" ? token.role : undefined;
+        sessionUser.type = typeof token.type === "string" ? token.type : undefined;
+        sessionUser.department =
+          typeof token.department === "string" ? token.department : undefined;
       }
       return session;
-    }
+    },
   },
   pages: {
-    signIn: '/login',
+    signIn: "/login",
   },
   session: {
-    strategy: 'jwt',
+    strategy: "jwt",
   },
   secret: process.env.NEXTAUTH_SECRET,
 };

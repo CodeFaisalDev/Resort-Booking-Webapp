@@ -2,32 +2,32 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import bcrypt from 'bcryptjs';
 import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { authOptions, getErrorMessage, getSessionUser } from '@/lib/auth';
 
 export async function GET() {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || (session.user as any).type !== 'staff' || (session.user as any).role !== 'ADMIN') {
+    const user = getSessionUser(session);
+    if (!session || user?.type !== 'staff' || user?.role !== 'ADMIN') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const staffList = await prisma.staff.findMany({
-      include: {
-        department: true
-      },
-      orderBy: { fullName: 'asc' }
+      include: { department: true },
+      orderBy: { fullName: 'asc' },
     });
 
     return NextResponse.json(staffList);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }
 
 export async function POST(req: Request) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || (session.user as any).type !== 'staff' || (session.user as any).role !== 'ADMIN') {
+    const user = getSessionUser(session);
+    if (!session || user?.type !== 'staff' || user?.role !== 'ADMIN') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -36,9 +36,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
-    const existingStaff = await prisma.staff.findUnique({
-      where: { email }
-    });
+    const existingStaff = await prisma.staff.findUnique({ where: { email } });
     if (existingStaff) {
       return NextResponse.json({ error: 'Email already registered' }, { status: 400 });
     }
@@ -52,20 +50,21 @@ export async function POST(req: Request) {
         password: hashedPassword,
         role,
         shift,
-        departmentId
-      }
+        departmentId,
+      },
     });
 
     return NextResponse.json(newStaff);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }
 
 export async function DELETE(req: Request) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || (session.user as any).type !== 'staff' || (session.user as any).role !== 'ADMIN') {
+    const user = getSessionUser(session);
+    if (!session || user?.type !== 'staff' || user?.role !== 'ADMIN') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -76,12 +75,10 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ error: 'Missing staff ID' }, { status: 400 });
     }
 
-    await prisma.staff.delete({
-      where: { id }
-    });
+    await prisma.staff.delete({ where: { id } });
 
     return NextResponse.json({ message: 'Staff deleted successfully' });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }

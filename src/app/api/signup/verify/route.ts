@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
+import { getErrorMessage } from '@/lib/auth';
 
 export async function POST(req: Request) {
   try {
@@ -44,8 +45,8 @@ export async function POST(req: Request) {
       success: true,
       message: 'Email verified successfully! You can now log in.'
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Email verification error:', error);
-    return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }

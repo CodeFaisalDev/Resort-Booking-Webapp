@@ -1,31 +1,26 @@
 // Client-side in-memory cache for Admin Dashboard datasets
 
 interface CacheStore {
-  overviewData?: any;
-  bookingsData?: any[];
-  roomsData?: any[];
-  staffData?: any[];
-  deptsData?: any[];
-  financeData?: any[];
-  resortsData?: any[];
+  data: Record<string, unknown>;
   fetchedTabs: Set<string>;
   lastFetched: Record<string, number>;
 }
 
 const cache: CacheStore = {
+  data: {},
   fetchedTabs: new Set(),
   lastFetched: {},
 };
 
 export const dashboardCache = {
-  get<T = any>(key: string): T | null {
+  get<T = unknown>(key: string): T | null {
     if (!cache.fetchedTabs.has(key)) return null;
-    return (cache as any)[`${key}Data`] || null;
+    return (cache.data[key] as T) ?? null;
   },
 
-  set(key: string, data: any): void {
+  set<T = unknown>(key: string, data: T): void {
     cache.fetchedTabs.add(key);
-    (cache as any)[`${key}Data`] = data;
+    cache.data[key] = data;
     cache.lastFetched[key] = Date.now();
   },
 
@@ -36,22 +31,16 @@ export const dashboardCache = {
   invalidate(key?: string): void {
     if (key) {
       cache.fetchedTabs.delete(key);
-      delete (cache as any)[`${key}Data`];
+      delete cache.data[key];
       delete cache.lastFetched[key];
     } else {
       cache.fetchedTabs.clear();
-      cache.overviewData = undefined;
-      cache.bookingsData = undefined;
-      cache.roomsData = undefined;
-      cache.staffData = undefined;
-      cache.deptsData = undefined;
-      cache.financeData = undefined;
-      cache.resortsData = undefined;
+      cache.data = {};
       cache.lastFetched = {};
     }
   },
 
   getLastFetched(key: string): number | null {
     return cache.lastFetched[key] || null;
-  }
+  },
 };

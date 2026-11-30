@@ -1,17 +1,18 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { authOptions, getErrorMessage, getSessionUser } from '@/lib/auth';
 import { sendMail } from '@/lib/mailer';
 
 export async function POST(req: Request) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || (session.user as any).type !== 'guest') {
+    const user = getSessionUser(session);
+    if (!session || user?.type !== 'guest' || !user?.id) {
       return NextResponse.json({ error: 'Please sign in as a Guest to book a room.' }, { status: 401 });
     }
 
-    const guestId = (session.user as any).id;
+    const guestId = user.id;
     const { roomTypeId, checkIn, checkOut, numGuests, serviceIds } = await req.json();
 
     if (!roomTypeId || !checkIn || !checkOut || !numGuests) {
@@ -69,8 +70,8 @@ export async function POST(req: Request) {
     if (!roomType) return NextResponse.json({ error: 'Room type not found.' }, { status: 404 });
 
     // Calculate base stay price
-    let basePriceNum = Number(roomType.basePrice);
-    let totalStayPrice = basePriceNum * nights;
+    const basePriceNum = Number(roomType.basePrice);
+    const totalStayPrice = basePriceNum * nights;
 
     // Retrieve selected services
     const services = await prisma.service.findMany({
@@ -188,23 +189,24 @@ export async function POST(req: Request) {
       message: 'Draft reservation created successfully',
       reservationId: reservation.id,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Reservation API Error:', error);
-    return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }
 
 export async function DELETE(req: Request) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session) {
+    const user = getSessionUser(session);
+    if (!session || !user) {
       return NextResponse.json({ error: 'Unauthorized access.' }, { status: 401 });
     }
 
-    const userType = (session.user as any).type;
-    const userRole = (session.user as any).role;
+    const userType = user.type;
+    const userRole = user.role;
 
-    if (userType !== 'guest' && userType !== 'staff') {
+    if (userType !== 'guest' && (userType !== 'staff' || userRole !== 'ADMIN')) {
       return NextResponse.json({ error: 'Unauthorized access.' }, { status: 401 });
     }
 
@@ -217,7 +219,7 @@ export async function DELETE(req: Request) {
 
     const reservation = await prisma.reservation.findUnique({
       where: { id: reservationId },
-      include: { payments: true }
+      include: { payments: true },
     });
 
     if (!reservation) {
@@ -225,7 +227,7 @@ export async function DELETE(req: Request) {
     }
 
     // Guest users can only delete/cancel their own reservations
-    if (userType === 'guest' && reservation.guestId !== (session.user as any).id) {
+    if (userType === 'guest' && reservation.guestId !== user.id) {
       return NextResponse.json({ error: 'Forbidden: You do not own this reservation.' }, { status: 403 });
     }
 
@@ -298,9 +300,12 @@ export async function DELETE(req: Request) {
               console.error('Dodo Refund Failed:', refundData);
               refundErrorMsg = refundData.message || 'Dodo Payments Refund API rejected the request.';
             }
-          } catch (e: any) {
+          } catch (e: unknown) {
             console.error('Dodo Refund Request Error:', e);
-            refundErrorMsg = e.message || 'Network error connecting to Dodo Payments Refund API.';
+            refundErrorMsg = getErrorMessage(
+              e,
+              'Network error connecting to Dodo Payments Refund API.'
+            );
           }
         } else {
           refundErrorMsg = 'Dodo Payments API Key or Payment ID not found.';
@@ -392,8 +397,8 @@ export async function DELETE(req: Request) {
       retentionFee,
       daysUntilCheckIn: Math.round(daysUntilCheckIn)
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Cancel Reservation API Error:', error);
-    return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
+import { getErrorMessage } from '@/lib/auth';
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -105,8 +106,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     // Return the checkout URL to redirect the guest
     return NextResponse.json({ checkout_url: data.checkout_url });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Checkout Session API Error:', error);
-    return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }
