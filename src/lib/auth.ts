@@ -45,11 +45,12 @@ export const authOptions: AuthOptions = {
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
 
-        const { email, password, roleType } = credentials;
+        const cleanEmail = credentials.email.trim().toLowerCase();
+        const { password, roleType } = credentials;
 
         if (roleType === "STAFF") {
-          const staff = await prisma.staff.findUnique({
-            where: { email },
+          const staff = await prisma.staff.findFirst({
+            where: { email: { equals: cleanEmail, mode: "insensitive" } },
             include: { department: true },
           });
           if (staff && bcrypt.compareSync(password, staff.password)) {
@@ -64,10 +65,10 @@ export const authOptions: AuthOptions = {
             return authUser;
           }
         } else {
-          const guest = await prisma.guest.findUnique({
-            where: { email },
+          const guest = await prisma.guest.findFirst({
+            where: { email: { equals: cleanEmail, mode: "insensitive" } },
           });
-          if (guest && bcrypt.compareSync(password, guest.password)) {
+          if (guest && guest.password && bcrypt.compareSync(password, guest.password)) {
             if (!guest.isVerified) return null;
             const authUser: ExtendedAuthUser = {
               id: guest.id,

@@ -31,13 +31,17 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
+    const cleanEmail = String(email).trim().toLowerCase();
+
     // 1. Password restrictions validation
     const pwdError = validatePassword(password);
     if (pwdError) {
       return NextResponse.json({ error: pwdError }, { status: 400 });
     }
 
-    const existingGuest = await prisma.guest.findUnique({ where: { email } });
+    const existingGuest = await prisma.guest.findFirst({
+      where: { email: { equals: cleanEmail, mode: "insensitive" } },
+    });
     if (existingGuest && existingGuest.isVerified) {
       return NextResponse.json({ error: "Email already registered and verified. Please log in." }, { status: 400 });
     }
@@ -53,9 +57,10 @@ export async function POST(req: Request) {
     if (existingGuest && !existingGuest.isVerified) {
       // Update existing unverified guest with new password & code
       targetGuest = await prisma.guest.update({
-        where: { email },
+        where: { id: existingGuest.id },
         data: {
           fullName,
+          email: cleanEmail,
           password: hashedPassword,
           verificationCode,
           verificationExpires
@@ -66,7 +71,7 @@ export async function POST(req: Request) {
       targetGuest = await prisma.guest.create({
         data: {
           fullName,
-          email,
+          email: cleanEmail,
           password: hashedPassword,
           phone: "",
           nationality: "",

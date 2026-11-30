@@ -115,17 +115,18 @@ function LoginPageContent({
         setLoading(false);
       }
     } else {
+      const cleanEmail = email.trim().toLowerCase();
       try {
         const preCheck = await fetch('/api/auth/pre-check', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password, roleType }),
+          body: JSON.stringify({ email: cleanEmail, password, roleType }),
         });
         const checkData = await preCheck.json();
 
         if (!preCheck.ok) {
           if (checkData.error === 'EmailNotVerified') {
-            setVerificationEmail(email);
+            setVerificationEmail(checkData.email || cleanEmail);
             setShowVerification(true);
             setResendCooldown(60);
             setLoading(false);
@@ -136,11 +137,16 @@ function LoginPageContent({
           return;
         }
 
+        const effectiveRoleType = checkData.detectedRoleType || roleType;
+        if (effectiveRoleType !== roleType) {
+          setRoleType(effectiveRoleType);
+        }
+
         const loginRes = await signIn('credentials', {
           redirect: false,
-          email,
+          email: checkData.normalizedEmail || cleanEmail,
           password,
-          roleType,
+          roleType: effectiveRoleType,
         });
 
         if (loginRes?.error) {

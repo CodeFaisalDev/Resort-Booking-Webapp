@@ -40,10 +40,12 @@ export default function SmoothScroll() {
 
     gsap.registerPlugin(ScrollTrigger);
 
+    let active = true;
     let lenis: ExtendedLenis | null = null;
     let resizeObserver: ResizeObserver | null = null;
 
     rafIdRef.current = requestAnimationFrame(() => {
+      if (!active) return;
       lenis = new Lenis({
         duration: 1.15,
         easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
@@ -87,7 +89,7 @@ export default function SmoothScroll() {
       resizeObserver.observe(document.body);
 
       setTimeout(() => {
-        if (lenisRef.current) {
+        if (active && lenisRef.current) {
           lenisRef.current.resize();
           try {
             ScrollTrigger.refresh();
@@ -101,6 +103,7 @@ export default function SmoothScroll() {
     });
 
     return () => {
+      active = false;
       if (rafIdRef.current) {
         cancelAnimationFrame(rafIdRef.current);
         rafIdRef.current = null;

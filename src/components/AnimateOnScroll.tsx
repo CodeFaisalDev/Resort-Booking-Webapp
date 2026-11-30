@@ -27,7 +27,7 @@ export default function AnimateOnScroll({
     gsap.registerPlugin(ScrollTrigger);
 
     const el = containerRef.current;
-    if (!el) return;
+    if (!el || !el.isConnected) return;
 
     const ctx = gsap.context(() => {
       const delayInSec = delay / 1000;

@@ -294,91 +294,105 @@ export default function HomePage() {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const seenIntro = sessionStorage.getItem('bookme_intro_seen') === '1';
 
+    let disposed = false;
     let ctx: gsap.Context | null = null;
     let heroCleanup: (() => void) | null = null;
 
     const rafId = requestAnimationFrame(() => {
+      const scopeEl = rootRef.current;
+      if (disposed || !scopeEl || !scopeEl.isConnected) return;
+
       ctx = gsap.context(() => {
+        const setTargets = (selector: string, vars: gsap.TweenVars) => {
+          const nodes = scopeEl.querySelectorAll(selector);
+          if (nodes.length > 0) gsap.set(nodes, vars);
+        };
+
+        const animateHeroGroup = (
+          selector: string,
+          fromVars: gsap.TweenVars,
+          toVars: gsap.TweenVars
+        ) => {
+          const nodes = scopeEl.querySelectorAll(selector);
+          if (nodes.length > 0) gsap.fromTo(nodes, fromVars, toVars);
+        };
+
         const playHeroAnimations = () => {
+          if (disposed || !scopeEl.isConnected) return;
           if (prefersReducedMotion) {
-            gsap.set('.hero-animate-tag, .hero-animate-title, .hero-animate-desc, .hero-animate-cta, .hero-animate-card', {
-              opacity: 1,
-              y: 0,
-              scale: 1,
-            });
+            setTargets(
+              '.hero-animate-tag, .hero-animate-title, .hero-animate-desc, .hero-animate-cta, .hero-animate-card',
+              { opacity: 1, y: 0, scale: 1 }
+            );
             return;
           }
-          gsap.fromTo(
-            '.hero-animate-tag',
-            { opacity: 0, y: 20 },
-            { opacity: 1, y: 0, duration: 0.65, ease: 'power3.out' }
-          );
-          gsap.fromTo(
-            '.hero-animate-title',
-            { opacity: 0, y: 28 },
-            { opacity: 1, y: 0, duration: 0.8, delay: 0.08, ease: 'power3.out' }
-          );
-          gsap.fromTo(
-            '.hero-animate-desc',
-            { opacity: 0, y: 20 },
-            { opacity: 1, y: 0, duration: 0.7, delay: 0.16, ease: 'power3.out' }
-          );
-          gsap.fromTo(
-            '.hero-animate-cta',
-            { opacity: 0, y: 20 },
-            { opacity: 1, y: 0, duration: 0.7, delay: 0.24, ease: 'power3.out' }
-          );
-          gsap.fromTo(
+          animateHeroGroup('.hero-animate-tag', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.65, ease: 'power3.out' });
+          animateHeroGroup('.hero-animate-title', { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.8, delay: 0.08, ease: 'power3.out' });
+          animateHeroGroup('.hero-animate-desc', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.7, delay: 0.16, ease: 'power3.out' });
+          animateHeroGroup('.hero-animate-cta', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.7, delay: 0.24, ease: 'power3.out' });
+          animateHeroGroup(
             '.hero-animate-card',
             { opacity: 0, scale: 0.9, y: 24 },
             { opacity: 1, scale: 1, y: 0, duration: 0.9, delay: 0.2, stagger: 0.1, ease: 'power3.out' }
           );
         };
 
-        if (seenIntro || prefersReducedMotion || !showIntro) {
+        if (seenIntro || prefersReducedMotion) {
           dismissIntro();
           playHeroAnimations();
         } else {
-          const introTl = gsap.timeline({
-            onComplete: () => {
-              gsap.to('#intro-loader', {
-                yPercent: -100,
-                duration: 0.75,
-                ease: 'power4.inOut',
-                onComplete: () => {
-                  dismissIntro();
-                  playHeroAnimations();
-                },
-              });
-            },
-          });
+          const introLoaderEl = scopeEl.querySelector('#intro-loader');
+          const introLogoEl = scopeEl.querySelector('.intro-logo');
+          const introSubtitleEl = scopeEl.querySelector('.intro-subtitle');
+          const introBarEl = scopeEl.querySelector('.intro-loader-bar');
 
-          introTl.to('.intro-logo', {
-            opacity: 1,
-            y: 0,
-            duration: 0.6,
-            ease: 'power3.out',
-          });
-          introTl.to(
-            '.intro-subtitle',
-            { opacity: 1, duration: 0.45, ease: 'power2.out' },
-            '-=0.35'
-          );
-          introTl.to(
-            '.intro-loader-bar',
-            { scaleX: 1, duration: 0.85, ease: 'power2.inOut' },
-            '-=0.3'
-          );
-          introTl.to('.intro-logo, .intro-subtitle', {
-            opacity: 0,
-            y: -10,
-            duration: 0.35,
-            ease: 'power2.in',
-          });
+          if (!introLoaderEl || !introLogoEl || !introSubtitleEl || !introBarEl) {
+            dismissIntro();
+            playHeroAnimations();
+          } else {
+            const introTl = gsap.timeline({
+              onComplete: () => {
+                if (disposed || !scopeEl.isConnected) return;
+                gsap.to(introLoaderEl, {
+                  yPercent: -100,
+                  duration: 0.75,
+                  ease: 'power4.inOut',
+                  onComplete: () => {
+                    if (disposed || !scopeEl.isConnected) return;
+                    dismissIntro();
+                    playHeroAnimations();
+                  },
+                });
+              },
+            });
+
+            introTl.to(introLogoEl, {
+              opacity: 1,
+              y: 0,
+              duration: 0.6,
+              ease: 'power3.out',
+            });
+            introTl.to(
+              introSubtitleEl,
+              { opacity: 1, duration: 0.45, ease: 'power2.out' },
+              '-=0.35'
+            );
+            introTl.to(
+              introBarEl,
+              { scaleX: 1, duration: 0.85, ease: 'power2.inOut' },
+              '-=0.3'
+            );
+            introTl.to([introLogoEl, introSubtitleEl], {
+              opacity: 0,
+              y: -10,
+              duration: 0.35,
+              ease: 'power2.in',
+            });
+          }
         }
 
         if (prefersReducedMotion) {
-          gsap.set('.reveal-text, .timeline-path-line, .stagger-card', {
+          setTargets('.reveal-text, .timeline-path-line, .stagger-card', {
             opacity: 1,
             y: 0,
             scaleY: 1,
@@ -388,29 +402,38 @@ export default function HomePage() {
 
         const isDesktop = window.innerWidth >= 1024 && !('ontouchstart' in window);
         if (isDesktop) {
-          gsap.to('.fixed-backdrop-bg', {
-            scale: 1.15,
-            y: 60,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: rootRef.current,
-              start: 'top top',
-              end: 'bottom bottom',
-              scrub: true,
-            },
-          });
+          const backdropEl = scopeEl.querySelector('.fixed-backdrop-bg');
+          if (backdropEl) {
+            gsap.to(backdropEl, {
+              scale: 1.15,
+              y: 60,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: scopeEl,
+                start: 'top top',
+                end: 'bottom bottom',
+                scrub: true,
+              },
+            });
+          }
 
           const hero = heroPinRef.current;
           if (hero) {
+            const card1 = hero.querySelector('.floating-card-1');
+            const card2 = hero.querySelector('.floating-card-2');
+            const card3 = hero.querySelector('.floating-card-3');
+            const card4 = hero.querySelector('.floating-card-4');
+
             const onMouseMove = (e: MouseEvent) => {
+              if (disposed || !hero.isConnected) return;
               const rect = hero.getBoundingClientRect();
               const x = (e.clientX - rect.left - rect.width / 2) / (rect.width / 2);
               const y = (e.clientY - rect.top - rect.height / 2) / (rect.height / 2);
 
-              gsap.to('.floating-card-1', { x: x * 20, y: y * 20, rotateY: x * 10, rotateX: -y * 10, duration: 0.7, ease: 'power2.out', overwrite: 'auto' });
-              gsap.to('.floating-card-2', { x: x * -16, y: y * -16, rotateY: x * 12, rotateX: -y * 12, duration: 0.8, ease: 'power2.out', overwrite: 'auto' });
-              gsap.to('.floating-card-3', { x: x * 22, y: y * -18, rotateY: x * -10, rotateX: -y * 10, duration: 0.75, ease: 'power2.out', overwrite: 'auto' });
-              gsap.to('.floating-card-4', { x: x * -18, y: y * 16, rotateY: x * -12, rotateX: -y * 12, duration: 0.8, ease: 'power2.out', overwrite: 'auto' });
+              if (card1) gsap.to(card1, { x: x * 20, y: y * 20, rotateY: x * 10, rotateX: -y * 10, duration: 0.7, ease: 'power2.out', overwrite: 'auto' });
+              if (card2) gsap.to(card2, { x: x * -16, y: y * -16, rotateY: x * 12, rotateX: -y * 12, duration: 0.8, ease: 'power2.out', overwrite: 'auto' });
+              if (card3) gsap.to(card3, { x: x * 22, y: y * -18, rotateY: x * -10, rotateX: -y * 10, duration: 0.75, ease: 'power2.out', overwrite: 'auto' });
+              if (card4) gsap.to(card4, { x: x * -18, y: y * 16, rotateY: x * -12, rotateX: -y * 12, duration: 0.8, ease: 'power2.out', overwrite: 'auto' });
             };
             hero.addEventListener('mousemove', onMouseMove);
             heroCleanup = () => hero.removeEventListener('mousemove', onMouseMove);
@@ -435,7 +458,7 @@ export default function HomePage() {
         });
 
         // Clean reveal-once text headers
-        gsap.utils.toArray<HTMLElement>('.reveal-text').forEach((el) => {
+        scopeEl.querySelectorAll<HTMLElement>('.reveal-text').forEach((el) => {
           gsap.fromTo(
             el,
             { y: '100%', opacity: 0 },
@@ -485,32 +508,36 @@ export default function HomePage() {
           );
         });
 
-        gsap.fromTo(
-          '.timeline-path-line',
-          { scaleY: 0 },
-          {
-            scaleY: 1,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: excursionsSectionRef.current,
-              start: 'top 65%',
-              end: 'bottom 70%',
-              scrub: true,
-            },
-          }
-        );
+        const timelineLineEl = scopeEl.querySelector('.timeline-path-line');
+        if (timelineLineEl && excursionsSectionRef.current) {
+          gsap.fromTo(
+            timelineLineEl,
+            { scaleY: 0 },
+            {
+              scaleY: 1,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: excursionsSectionRef.current,
+                start: 'top 65%',
+                end: 'bottom 70%',
+                scrub: true,
+              },
+            }
+          );
+        }
 
         ScrollTrigger.refresh();
-      }, rootRef);
+      }, scopeEl);
     });
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(rafId);
-      ctx?.revert();
       heroCleanup?.();
+      ctx?.revert();
       document.body.style.overflow = '';
     };
-  }, [loading, showIntro, dismissIntro]);
+  }, [loading, dismissIntro]);
 
   // Favorites
   useEffect(() => {

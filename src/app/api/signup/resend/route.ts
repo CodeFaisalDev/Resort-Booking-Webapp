@@ -11,8 +11,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Email parameter is required.' }, { status: 400 });
     }
 
-    const guest = await prisma.guest.findUnique({
-      where: { email }
+    const cleanEmail = String(email).trim().toLowerCase();
+
+    const guest = await prisma.guest.findFirst({
+      where: { email: { equals: cleanEmail, mode: 'insensitive' } }
     });
 
     if (!guest) {
@@ -29,7 +31,7 @@ export async function POST(req: Request) {
 
     // Save changes
     await prisma.guest.update({
-      where: { email },
+      where: { id: guest.id },
       data: {
         verificationCode: newCode,
         verificationExpires: newExpires

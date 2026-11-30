@@ -10,9 +10,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Missing required parameters (email, code).' }, { status: 400 });
     }
 
+    const cleanEmail = String(email).trim().toLowerCase();
+
     // Query guest with code and expiry validity check
-    const guest = await prisma.guest.findUnique({
-      where: { email }
+    const guest = await prisma.guest.findFirst({
+      where: { email: { equals: cleanEmail, mode: 'insensitive' } }
     });
 
     if (!guest) {
@@ -23,7 +25,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Email is already verified.', alreadyVerified: true }, { status: 400 });
     }
 
-    if (guest.verificationCode !== code) {
+    if (guest.verificationCode !== code.trim()) {
       return NextResponse.json({ error: 'Invalid verification code.' }, { status: 400 });
     }
 
@@ -33,7 +35,7 @@ export async function POST(req: Request) {
 
     // Set verified flag and clear codes
     await prisma.guest.update({
-      where: { email },
+      where: { id: guest.id },
       data: {
         isVerified: true,
         verificationCode: null,
