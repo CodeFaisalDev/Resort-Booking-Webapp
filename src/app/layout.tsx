@@ -84,8 +84,8 @@ export default function RootLayout({
     >
       <head>
         <link rel="dns-prefetch" href="https://images.unsplash.com" />
+        <link rel="dns-prefetch" href="https://server.arcgisonline.com" />
         <link rel="dns-prefetch" href="https://tile.openstreetmap.org" />
-        <link rel="dns-prefetch" href="https://basemaps.cartocdn.com" />
         <link rel="preconnect" href="https://images.unsplash.com" crossOrigin="" />
       </head>
       <body

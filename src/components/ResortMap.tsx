@@ -39,28 +39,35 @@ interface ResortMapProps {
   minHeight?: number;
 }
 
-type TileTheme = 'dark' | 'light' | 'osm';
+type TileTheme = 'dark' | 'satellite' | 'light' | 'osm';
 
 const TILE_CONFIG: Record<
   TileTheme,
-  { url: string; attribution: string; label: string; subdomains?: string }
+  { url: string; attribution: string; label: string; subdomains?: string; maxZoom?: number }
 > = {
   dark: {
-    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
-    subdomains: 'abcd',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+    attribution: '&copy; Esri, HERE, Garmin, OpenStreetMap contributors',
     label: 'Obsidian',
+    maxZoom: 16,
+  },
+  satellite: {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    attribution: '&copy; Esri, Maxar, Earthstar Geographics',
+    label: 'Satellite',
+    maxZoom: 18,
   },
   light: {
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
-    subdomains: 'abcd',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+    attribution: '&copy; Esri, HERE, Garmin, OpenStreetMap contributors',
     label: 'Atlas',
+    maxZoom: 18,
   },
   osm: {
     url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     attribution: '&copy; OpenStreetMap contributors',
-    label: 'Terrain',
+    label: 'Street',
+    maxZoom: 19,
   },
 };
 
@@ -232,8 +239,8 @@ export default function ResortMap({
 
     const layer = L.tileLayer(cfg.url, {
       attribution: cfg.attribution,
-      subdomains: cfg.subdomains || 'abc',
-      maxZoom: 19,
+      maxZoom: cfg.maxZoom || 18,
+      ...(cfg.subdomains ? { subdomains: cfg.subdomains } : {}),
     });
 
     layer.on('tileerror', () => {
@@ -409,7 +416,7 @@ export default function ResortMap({
 
         {showLayerMenu && (
           <div className="mt-1.5 bg-[#141414]/95 backdrop-blur-xl border border-white/15 rounded-xl p-1.5 shadow-2xl flex flex-col gap-1 min-w-[125px]">
-            {(['dark', 'light', 'osm'] as TileTheme[]).map((mode) => (
+            {(['dark', 'satellite', 'light', 'osm'] as TileTheme[]).map((mode) => (
               <button
                 key={mode}
                 type="button"
