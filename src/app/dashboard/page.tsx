@@ -7,116 +7,61 @@ import SafeImage from '@/components/SafeImage';
 import {
   Compass,
   Calendar,
-  User,
-  DollarSign,
-  Layers,
   CheckCircle,
-  Activity,
   Plus,
-  Building,
-  Users,
-  FileSpreadsheet,
-  Trash2,
   ShieldAlert,
-  LogOut,
-  ChevronRight,
   ChevronLeft,
-  Search,
   X,
-  Menu,
   Sparkles,
-  RefreshCw,
-  Edit,
-  ShieldCheck,
-  ExternalLink,
-  Eye,
   CreditCard,
   MapPin,
   Save,
 } from 'lucide-react';
-import {
-  DashboardTableSkeleton,
-  KPIGridSkeleton,
-  RoomsBoardSkeleton,
-  ResortGridSkeleton,
-  AuditLogsSkeleton,
-} from '@/components/SkeletonLoaders';
+import { DashboardTableSkeleton, KPIGridSkeleton } from '@/components/SkeletonLoaders';
 import { dashboardCache } from '@/lib/dashboardCache';
-
-type AdminTab =
-  | 'overview'
-  | 'bookings'
-  | 'rooms'
-  | 'depts'
-  | 'staff'
-  | 'roles'
-  | 'services'
-  | 'finance'
-  | 'audits'
-  | 'resorts';
-type GuestTab = 'reservations' | 'favorites' | 'profile';
-type StaffTab = 'queue' | 'profile';
-
-interface SessionUser {
-  id?: string;
-  name?: string | null;
-  email?: string | null;
-  role?: string;
-  type?: string;
-  department?: string;
-}
-
-interface RoomTypeItem {
-  id: string;
-  name: string;
-  basePrice?: number | string;
-}
-
-interface ResortSummary {
-  id: string;
-  name: string;
-  location?: string;
-  rating?: number;
-  description?: string;
-  images?: string[];
-}
-
-interface RoomItem {
-  id: string;
-  roomNum: string;
-  floor: string;
-  status: string;
-  resortId?: string;
-  resort?: ResortSummary;
-  roomType?: RoomTypeItem;
-}
-
-interface PaymentItem {
-  id: string;
-  reservationId: string;
-  amount: number | string;
-  method: string;
-  status: string;
-  paidAt: string | null;
-}
-
-interface ReservationItem {
-  id: string;
-  checkIn: string;
-  checkOut: string;
-  numGuests: number;
-  status: string;
-  totalAmount: number | string;
-  createdAt: string;
-  guest?: {
-    id: string;
-    fullName: string;
-    email: string;
-    phone?: string;
-  };
-  room?: RoomItem;
-  payments?: PaymentItem[];
-}
+import { StatusBadge } from '@/components/admin/AdminPrimitives';
+import { DashboardSidebarNav, DashboardTopHeader } from '@/components/admin/AdminShell';
+import {
+  AdminBookingsTab,
+  AdminOverviewTab,
+} from '@/components/admin/tabs/OverviewAndBookingsTabs';
+import {
+  AdminDeptsTab,
+  AdminHousekeepingTab,
+  AdminRolesTab,
+  AdminServicesTab,
+  AdminStaffTab,
+} from '@/components/admin/tabs/OperationsTabs';
+import {
+  AdminAuditsTab,
+  AdminFinanceTab,
+  AdminResortsTab,
+} from '@/components/admin/tabs/PortfolioAndLedgerTabs';
+import {
+  AddServiceModal,
+  AssignTaskModal,
+  BookingDetailModal,
+  CancellationModal,
+  CreateDeptModal,
+  CreateRoleModal,
+  RegisterStaffModal,
+} from '@/components/admin/AdminModals';
+import {
+  ADMIN_TABS,
+  AdminOverviewData,
+  AdminTab,
+  AuditLogItem,
+  DepartmentItem,
+  GuestTab,
+  ReservationItem,
+  ResortSummary,
+  RoleItem,
+  RoomItem,
+  ServiceItem,
+  SessionUser,
+  StaffItem,
+  StaffTab,
+} from '@/components/admin/types';
 
 interface FavoriteItem {
   id: string;
@@ -133,45 +78,6 @@ interface GuestProfile {
   isVerified?: boolean;
 }
 
-interface StaffItem {
-  id: string;
-  fullName?: string;
-  name?: string;
-  email: string;
-  role: string;
-  shift: string;
-  departmentId: string;
-  department?: {
-    id: string;
-    name: string;
-    managerName?: string;
-  };
-}
-
-interface DepartmentItem {
-  id: string;
-  name: string;
-  managerName: string;
-  staffs?: StaffItem[];
-  _count?: { staff?: number };
-}
-
-interface RoleItem {
-  id: string;
-  name: string;
-  description?: string;
-  permissions?: string[];
-  staffCount?: number;
-}
-
-interface ServiceItem {
-  id: string;
-  name: string;
-  category: string;
-  price: number | string;
-  staffName?: string;
-}
-
 interface StaffAssignmentItem {
   id: string;
   taskType: string;
@@ -182,66 +88,6 @@ interface StaffAssignmentItem {
       fullName: string;
     };
   };
-}
-
-interface AdminOverviewData {
-  stats?: {
-    totalRooms: number;
-    occupiedRooms: number;
-    dirtyRooms: number;
-    maintenanceRooms: number;
-    availableRooms: number;
-    totalRevenue: number;
-  };
-  payments?: PaymentItem[];
-  rooms?: RoomItem[];
-  staffList?: StaffItem[];
-  reservations?: ReservationItem[];
-}
-
-const ADMIN_TABS: AdminTab[] = [
-  'overview',
-  'bookings',
-  'rooms',
-  'depts',
-  'staff',
-  'roles',
-  'services',
-  'finance',
-  'audits',
-  'resorts',
-];
-
-function getPageWindow(current: number, total: number): (number | 'ellipsis')[] {
-  if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
-  const pages: (number | 'ellipsis')[] = [1];
-  const start = Math.max(2, current - 1);
-  const end = Math.min(total - 1, current + 1);
-  if (start > 2) pages.push('ellipsis');
-  for (let i = start; i <= end; i++) pages.push(i);
-  if (end < total - 1) pages.push('ellipsis');
-  pages.push(total);
-  return pages;
-}
-
-function StatusBadge({ status }: { status: string }) {
-  const s = (status || '').toUpperCase();
-  const styles =
-    s === 'CONFIRMED' || s === 'COMPLETED' || s === 'AVAILABLE'
-      ? 'bg-emerald-500/12 text-emerald-400 border-emerald-500/25'
-      : s === 'PENDING' || s === 'OCCUPIED'
-      ? 'bg-brand-accent/15 text-brand-accent border-brand-accent/30'
-      : s === 'MAINTENANCE'
-      ? 'bg-sky-500/12 text-sky-400 border-sky-500/25'
-      : 'bg-rose-500/12 text-rose-400 border-rose-500/25';
-
-  return (
-    <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[9px] font-bold border uppercase tracking-wider ${styles}`}
-    >
-      {status}
-    </span>
-  );
 }
 
 function DashboardContent() {
@@ -436,6 +282,8 @@ function DashboardContent() {
   const [servicePage, setServicePage] = useState(1);
   const servicePageSize = 8;
   const [deletingServiceId, setDeletingServiceId] = useState<string | null>(null);
+  const [deletingRoleId, setDeletingRoleId] = useState<string | null>(null);
+  const [isSyncing, setIsSyncing] = useState(false);
 
   // Finance
   const [financeSearchQuery, setFinanceSearchQuery] = useState('');
@@ -830,19 +678,24 @@ function DashboardContent() {
   }, [activeTab, sessionUser?.email, sessionUser?.role]);
 
   const refreshActiveTab = async () => {
+    setIsSyncing(true);
     showToast('Syncing live data...', 'success');
-    if (sessionUser?.role !== 'ADMIN') {
-      await fetchDashboardData(true);
-      return;
+    try {
+      if (sessionUser?.role !== 'ADMIN') {
+        await fetchDashboardData(true);
+        return;
+      }
+      if (activeTab === 'overview' || activeTab === 'rooms') await fetchOverviewData(true);
+      else if (activeTab === 'bookings' || activeTab === 'finance' || activeTab === 'audits')
+        await fetchBookingsData(true);
+      else if (activeTab === 'staff') await fetchStaffData(true);
+      else if (activeTab === 'roles') await fetchRolesData();
+      else if (activeTab === 'depts') await fetchDeptsData(true);
+      else if (activeTab === 'services') await fetchServicesData();
+      else if (activeTab === 'resorts') await fetchResortsData(true);
+    } finally {
+      setIsSyncing(false);
     }
-    if (activeTab === 'overview' || activeTab === 'rooms') await fetchOverviewData(true);
-    else if (activeTab === 'bookings' || activeTab === 'finance' || activeTab === 'audits')
-      await fetchBookingsData(true);
-    else if (activeTab === 'staff') await fetchStaffData(true);
-    else if (activeTab === 'roles') await fetchRolesData();
-    else if (activeTab === 'depts') await fetchDeptsData(true);
-    else if (activeTab === 'services') await fetchServicesData();
-    else if (activeTab === 'resorts') await fetchResortsData(true);
   };
 
   // Action Handlers
@@ -978,10 +831,12 @@ function DashboardContent() {
   };
 
   const handleDeleteRole = async (id: string) => {
+    setActionLoadingId(id);
     try {
       const res = await fetch(`/api/admin/roles?id=${id}`, { method: 'DELETE' });
       if (res.ok) {
         showToast('Role removed.', 'success');
+        setDeletingRoleId(null);
         await fetchRolesData();
       } else {
         const data = await res.json();
@@ -989,6 +844,8 @@ function DashboardContent() {
       }
     } catch {
       showToast('Error deleting role.', 'error');
+    } finally {
+      setActionLoadingId(null);
     }
   };
 
@@ -1024,10 +881,12 @@ function DashboardContent() {
   };
 
   const handleDeleteService = async (id: string) => {
+    setActionLoadingId(id);
     try {
       const res = await fetch(`/api/admin/services?id=${id}`, { method: 'DELETE' });
       if (res.ok) {
         showToast('Service removed.', 'success');
+        setDeletingServiceId(null);
         await fetchServicesData();
       } else {
         const data = await res.json();
@@ -1035,6 +894,8 @@ function DashboardContent() {
       }
     } catch {
       showToast('Error deleting service.', 'error');
+    } finally {
+      setActionLoadingId(null);
     }
   };
 
@@ -1334,14 +1195,7 @@ function DashboardContent() {
   );
 
   const auditLogs = useMemo(() => {
-    const logs: {
-      id: string;
-      action: string;
-      user: string;
-      timestamp: string;
-      details: string;
-      ip: string;
-    }[] = [];
+    const logs: AuditLogItem[] = [];
     adminBookings.forEach((b) => {
       logs.push({
         id: `audit-${b.id}`,
@@ -1525,196 +1379,136 @@ function DashboardContent() {
           onClick={() => setIsMobileOpen(false)}
         >
           <aside
-            className="w-72 bg-[#141414] border-r border-white/10 p-5 flex flex-col justify-between h-full overflow-y-auto"
+            className="w-72 bg-[#111111] border-r border-white/[0.08] flex flex-col h-full overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="space-y-6">
-              <div className="flex justify-between items-center">
-                <Link href="/" className="font-heading text-lg font-semibold text-white">
+            <div className="h-16 px-4 border-b border-white/[0.08] flex justify-between items-center shrink-0">
+              <Link href="/" className="flex items-center gap-2.5">
+                <div className="h-8 w-8 rounded-xl bg-brand-accent/15 border border-brand-accent/30 flex items-center justify-center">
+                  <Compass className="h-4 w-4 text-brand-accent" />
+                </div>
+                <span className="font-heading text-base font-semibold tracking-wider text-white">
                   BOOKME<span className="text-brand-accent">.COM</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => setIsMobileOpen(false)}
-                  className="p-1.5 rounded-lg text-[#8A8A8A] hover:text-white cursor-pointer"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-              <SidebarNav
-                activeTab={activeTab}
-                setActiveTab={(t) => {
-                  handleTabChange(t);
-                  setIsMobileOpen(false);
-                }}
-                guestTab={guestTab}
-                setGuestTab={(t) => {
-                  handleGuestTabChange(t);
-                  setIsMobileOpen(false);
-                }}
-                staffTab={staffTab}
-                setStaffTab={(t) => {
-                  handleStaffTabChange(t);
-                  setIsMobileOpen(false);
-                }}
-                userRole={userRole}
-                collapsed={false}
-              />
-            </div>
-
-            <div className="space-y-2 pt-4 border-t border-white/8">
-              <Link
-                href="/"
-                className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs uppercase font-bold text-[#A0A0A0] hover:text-white hover:bg-white/5"
-              >
-                <ExternalLink className="h-4 w-4" /> Public Site
+                </span>
               </Link>
               <button
                 type="button"
-                onClick={() => signOut({ callbackUrl: '/' })}
-                className="flex items-center gap-3 w-full px-3.5 py-2.5 rounded-xl text-xs uppercase font-bold text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                aria-label="Close navigation menu"
+                onClick={() => setIsMobileOpen(false)}
+                className="p-1.5 rounded-lg text-[#8A8A8A] hover:text-white cursor-pointer"
               >
-                <LogOut className="h-4 w-4" /> Sign Out
+                <X className="h-5 w-5" />
               </button>
             </div>
+            <DashboardSidebarNav
+              userRole={userRole}
+              activeTab={activeTab}
+              guestTab={guestTab}
+              staffTab={staffTab}
+              onSelectAdmin={(t) => {
+                handleTabChange(t);
+                setIsMobileOpen(false);
+              }}
+              onSelectGuest={(t) => {
+                handleGuestTabChange(t);
+                setIsMobileOpen(false);
+              }}
+              onSelectStaff={(t) => {
+                handleStaffTabChange(t);
+                setIsMobileOpen(false);
+              }}
+              isCollapsed={false}
+              sessionUser={sessionUser}
+              onSignOut={() => signOut({ callbackUrl: '/' })}
+              adminCounts={{
+                dirtyRooms: adminData?.stats?.dirtyRooms,
+                bookingsCount: adminBookings.length || undefined,
+                staffCount: staffsList.length || undefined,
+                deptsCount: depts.length || undefined,
+                rolesCount: rolesList.length || undefined,
+                servicesCount: servicesList.length || undefined,
+                resortsCount: resortsList.length || undefined,
+              }}
+            />
           </aside>
         </div>
       )}
 
       {/* Desktop Collapsible Sidebar */}
       <aside
-        className={`hidden md:flex border-r border-white/8 bg-[#141414] flex-col justify-between transition-all duration-300 relative select-none shrink-0 h-full ${
-          isSidebarCollapsed ? 'w-20' : 'w-64'
+        className={`hidden md:flex border-r border-white/[0.08] bg-[#111111] flex-col transition-all duration-300 relative select-none shrink-0 h-full ${
+          isSidebarCollapsed ? 'w-[76px]' : 'w-64'
         }`}
       >
         <button
           type="button"
           onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-          className="absolute -right-3 top-7 z-40 bg-[#1A1A1A] border border-white/12 text-[#A0A0A0] hover:text-white p-1 rounded-full shadow-lg cursor-pointer"
+          className="absolute -right-3 top-12 z-40 bg-[#1A1A1A] border border-white/15 text-[#A0A0A0] hover:text-white p-1 rounded-full shadow-lg cursor-pointer transition-colors"
           title={isSidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
         >
           <ChevronLeft
-            className={`h-4 w-4 transition-transform duration-300 ${
+            className={`h-3.5 w-3.5 transition-transform duration-300 ${
               isSidebarCollapsed ? 'rotate-180' : ''
             }`}
           />
         </button>
 
-        <div className="p-4 space-y-5 overflow-y-auto scrollbar-none">
-          <Link href="/" className="flex items-center gap-3 px-1">
-            <div className="h-10 w-10 rounded-xl bg-brand-accent/12 border border-brand-accent/30 flex items-center justify-center shrink-0">
-              <Compass className="h-5 w-5 text-brand-accent" />
+        <div
+          className={`h-16 shrink-0 border-b border-white/[0.08] px-4 flex items-center ${
+            isSidebarCollapsed ? 'justify-center' : 'justify-between'
+          }`}
+        >
+          <Link href="/" className="flex items-center gap-2.5 min-w-0">
+            <div className="h-9 w-9 rounded-xl bg-brand-accent/14 border border-brand-accent/30 flex items-center justify-center shrink-0">
+              <Compass className="h-4 w-4 text-brand-accent" />
             </div>
             {!isSidebarCollapsed && (
-              <span className="font-heading text-base font-semibold tracking-wider text-white truncate">
-                BOOKME<span className="text-brand-accent">.COM</span>
-              </span>
+              <div className="min-w-0">
+                <span className="font-heading text-base font-semibold tracking-wider text-white block leading-none">
+                  BOOKME<span className="text-brand-accent">.COM</span>
+                </span>
+                <span className="text-[9px] uppercase tracking-[0.16em] text-[#7A7A7A] block mt-0.5">
+                  Hospitality OS
+                </span>
+              </div>
             )}
           </Link>
-
-          {!isSidebarCollapsed ? (
-            <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/8">
-              <span className="block text-[#8A8A8A] text-[9px] uppercase font-bold tracking-widest">
-                Signed In As
-              </span>
-              <span className="block text-white text-xs font-semibold truncate mt-0.5">
-                {sessionUser?.name}
-              </span>
-              <span className="block text-brand-accent text-[9px] uppercase font-bold tracking-widest mt-1">
-                {userRole}
-              </span>
-            </div>
-          ) : (
-            <div className="flex justify-center">
-              <div
-                className="h-9 w-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-brand-accent font-bold text-xs"
-                title={sessionUser?.name || ''}
-              >
-                {sessionUser?.name?.[0] || 'U'}
-              </div>
-            </div>
-          )}
-
-          <SidebarNav
-            activeTab={activeTab}
-            setActiveTab={handleTabChange}
-            guestTab={guestTab}
-            setGuestTab={handleGuestTabChange}
-            staffTab={staffTab}
-            setStaffTab={handleStaffTabChange}
-            userRole={userRole}
-            collapsed={isSidebarCollapsed}
-          />
         </div>
 
-        <div className="p-4 border-t border-white/8 space-y-1">
-          <Link
-            href="/"
-            className={`flex items-center gap-3 w-full p-3 rounded-xl text-xs uppercase font-bold text-[#A0A0A0] hover:text-white hover:bg-white/5 transition-all ${
-              isSidebarCollapsed ? 'justify-center' : ''
-            }`}
-            title="View Public Site"
-          >
-            <ExternalLink className="h-4 w-4 shrink-0" />
-            {!isSidebarCollapsed && <span>Public Site</span>}
-          </Link>
-          <button
-            type="button"
-            onClick={() => signOut({ callbackUrl: '/' })}
-            className={`flex items-center gap-3 w-full p-3 rounded-xl text-xs uppercase font-bold text-rose-400 hover:text-white hover:bg-rose-500/10 transition-all cursor-pointer ${
-              isSidebarCollapsed ? 'justify-center' : ''
-            }`}
-            title="Sign Out"
-          >
-            <LogOut className="h-4 w-4 shrink-0" />
-            {!isSidebarCollapsed && <span>Sign Out</span>}
-          </button>
-        </div>
+        <DashboardSidebarNav
+          userRole={userRole}
+          activeTab={activeTab}
+          guestTab={guestTab}
+          staffTab={staffTab}
+          onSelectAdmin={handleTabChange}
+          onSelectGuest={handleGuestTabChange}
+          onSelectStaff={handleStaffTabChange}
+          isCollapsed={isSidebarCollapsed}
+          sessionUser={sessionUser}
+          onSignOut={() => signOut({ callbackUrl: '/' })}
+          adminCounts={{
+            dirtyRooms: adminData?.stats?.dirtyRooms,
+            bookingsCount: adminBookings.length || undefined,
+            staffCount: staffsList.length || undefined,
+            deptsCount: depts.length || undefined,
+            rolesCount: rolesList.length || undefined,
+            servicesCount: servicesList.length || undefined,
+            resortsCount: resortsList.length || undefined,
+          }}
+        />
       </aside>
 
       {/* Main Viewport */}
-      <main className="flex-1 md:h-screen flex flex-col min-w-0 md:overflow-hidden relative">
-        <header className="h-16 shrink-0 border-b border-white/8 bg-[#141414]/90 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              aria-label="Open dashboard menu"
-              onClick={() => setIsMobileOpen(true)}
-              className="md:hidden p-2 rounded-xl bg-white/5 border border-white/10 text-white cursor-pointer"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            <h1 className="text-xs font-bold uppercase tracking-wider text-brand-accent flex items-center gap-2 truncate">
-              <Sparkles className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">
-                {isAdmin
-                  ? `${activeTab.toUpperCase()} CONSOLE`
-                  : isStaff
-                  ? staffTab === 'queue'
-                    ? 'STAFF TASK QUEUE'
-                    : 'OPERATOR PROFILE'
-                  : `${guestTab.toUpperCase()} PORTAL`}
-              </span>
-            </h1>
-          </div>
+      <main className="flex-1 md:h-screen flex flex-col min-w-0 md:overflow-hidden relative bg-[#141414]">
+        <DashboardTopHeader
+          isAdmin={isAdmin}
+          activeTab={activeTab}
+          onOpenMobileDrawer={() => setIsMobileOpen(true)}
+          onRefresh={refreshActiveTab}
+          isSyncing={isSyncing}
+        />
 
-          <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={refreshActiveTab}
-              className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer"
-            >
-              <RefreshCw className="h-3 w-3 text-brand-accent" />
-              <span className="hidden sm:inline">Refresh</span>
-            </button>
-            <span className="text-emerald-400 font-bold bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 rounded-full uppercase tracking-wider text-[9px] flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="hidden sm:inline">Live Sync</span>
-            </span>
-          </div>
-        </header>
-
-        <div className="flex-1 flex flex-col min-h-0 p-4 sm:p-6 md:p-8 max-w-7xl w-full mx-auto space-y-6 md:overflow-hidden">
+        <div className="flex-1 flex flex-col min-h-0 p-4 sm:p-6 md:p-7 max-w-[1440px] w-full mx-auto space-y-6 md:overflow-hidden">
           {/* ─── GUEST PORTAL ─── */}
           {isGuest && (
             <div className="flex-1 flex flex-col min-h-0 md:overflow-hidden space-y-6">
@@ -2183,1411 +1977,198 @@ function DashboardContent() {
 
           {/* ─── ADMIN PORTAL ─── */}
           {isAdmin && (
-            <div className="flex-1 flex flex-col min-h-0 md:overflow-hidden space-y-6">
-              {/* TAB 1: OVERVIEW */}
+            <div className="flex-1 flex flex-col min-h-0 md:overflow-hidden space-y-5">
               {activeTab === 'overview' && (
-                <div className="flex-1 flex flex-col min-h-0 md:overflow-hidden space-y-6">
-                  <div className="shrink-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-                    <div className="bg-[#1A1A1A] p-4 rounded-2xl border border-white/8">
-                      <span className="text-[#8A8A8A] text-[10px] uppercase font-bold tracking-wider">
-                        Available
-                      </span>
-                      <span className="block text-xl sm:text-2xl font-bold text-emerald-400 font-mono mt-1">
-                        {adminData?.stats?.availableRooms ?? 0}
-                      </span>
-                    </div>
-                    <div className="bg-[#1A1A1A] p-4 rounded-2xl border border-white/8">
-                      <span className="text-[#8A8A8A] text-[10px] uppercase font-bold tracking-wider">
-                        Occupied ({occupancyPct}%)
-                      </span>
-                      <span className="block text-xl sm:text-2xl font-bold text-brand-accent font-mono mt-1">
-                        {adminData?.stats?.occupiedRooms ?? 0}
-                      </span>
-                    </div>
-                    <div className="bg-[#1A1A1A] p-4 rounded-2xl border border-white/8">
-                      <span className="text-[#8A8A8A] text-[10px] uppercase font-bold tracking-wider">
-                        Dirty Turnover
-                      </span>
-                      <span className="block text-xl sm:text-2xl font-bold text-rose-400 font-mono mt-1">
-                        {adminData?.stats?.dirtyRooms ?? 0}
-                      </span>
-                    </div>
-                    <div className="bg-[#1A1A1A] p-4 rounded-2xl border border-white/8">
-                      <span className="text-[#8A8A8A] text-[10px] uppercase font-bold tracking-wider">
-                        Maintenance
-                      </span>
-                      <span className="block text-xl sm:text-2xl font-bold text-sky-400 font-mono mt-1">
-                        {adminData?.stats?.maintenanceRooms ?? 0}
-                      </span>
-                    </div>
-                    <div className="bg-[#1A1A1A] p-4 rounded-2xl border border-white/8 col-span-2 sm:col-span-1">
-                      <span className="text-[#8A8A8A] text-[10px] uppercase font-bold tracking-wider">
-                        Total Revenue
-                      </span>
-                      <span className="block text-xl sm:text-2xl font-bold text-white font-mono mt-1">
-                        ${(adminData?.stats?.totalRevenue ?? 0).toLocaleString()}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="bg-[#1A1A1A] rounded-2xl p-5 sm:p-6 border border-white/8 flex flex-col flex-1 min-h-0 md:overflow-hidden">
-                    <div className="shrink-0 pb-4 border-b border-white/8 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-                      <div>
-                        <h2 className="font-heading text-xl text-white">Interactive Rooms Board</h2>
-                        <p className="text-xs text-[#8A8A8A]">
-                          Live operational status across all resort units
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
-                        <div className="relative flex-1 sm:flex-initial">
-                          <Search className="h-3.5 w-3.5 absolute left-3 top-2.5 text-[#8A8A8A]" />
-                          <input
-                            type="text"
-                            placeholder="Filter room or resort..."
-                            value={overviewRoomSearch}
-                            onChange={(e) => {
-                              setOverviewRoomSearch(e.target.value);
-                              setOverviewRoomPage(1);
-                            }}
-                            className="bg-[#141414] border border-white/10 text-white rounded-xl pl-9 pr-3 py-1.5 text-xs focus:outline-none focus:border-brand-accent w-full sm:w-44"
-                          />
-                        </div>
-                        <select
-                          aria-label="Filter by resort"
-                          value={overviewResortFilter}
-                          onChange={(e) => {
-                            setOverviewResortFilter(e.target.value);
-                            setOverviewRoomPage(1);
-                          }}
-                          className="bg-[#141414] border border-white/10 text-white rounded-xl px-3 py-1.5 text-xs max-w-[180px]"
-                        >
-                          <option value="ALL">All Resorts</option>
-                          {uniqueResortsInRooms.map((r) => (
-                            <option key={r.id} value={r.id}>
-                              {r.name}
-                            </option>
-                          ))}
-                        </select>
-                        <select
-                          aria-label="Filter by room status"
-                          value={overviewRoomFilter}
-                          onChange={(e) => {
-                            setOverviewRoomFilter(
-                              e.target.value as
-                                | 'ALL'
-                                | 'AVAILABLE'
-                                | 'OCCUPIED'
-                                | 'DIRTY'
-                                | 'MAINTENANCE'
-                            );
-                            setOverviewRoomPage(1);
-                          }}
-                          className="bg-[#141414] border border-white/10 text-white rounded-xl px-3 py-1.5 text-xs"
-                        >
-                          <option value="ALL">All Statuses</option>
-                          <option value="AVAILABLE">Available</option>
-                          <option value="OCCUPIED">Occupied</option>
-                          <option value="DIRTY">Dirty</option>
-                          <option value="MAINTENANCE">Maintenance</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className="flex-1 md:overflow-y-auto min-h-0 py-4">
-                      {paginatedOverviewRooms.length === 0 ? (
-                        <div className="text-center py-12 text-[#8A8A8A] text-sm">
-                          No rooms match filter settings.
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3">
-                          {paginatedOverviewRooms.map((r) => {
-                            const statusColor =
-                              r.status === 'AVAILABLE'
-                                ? 'border-emerald-500/40 bg-emerald-500/5 text-emerald-400'
-                                : r.status === 'OCCUPIED'
-                                ? 'border-brand-accent/45 bg-brand-accent/10 text-brand-accent'
-                                : r.status === 'DIRTY'
-                                ? 'border-rose-500/40 bg-rose-500/5 text-rose-400'
-                                : 'border-sky-500/40 bg-sky-500/5 text-sky-400';
-                            return (
-                              <div
-                                key={r.id}
-                                className={`p-3.5 rounded-xl border text-center space-y-1 transition-transform hover:scale-[1.03] ${statusColor}`}
-                              >
-                                <span className="block text-[9px] uppercase text-[#8A8A8A] font-bold">
-                                  Room
-                                </span>
-                                <span className="text-base font-bold text-white block font-mono">
-                                  {r.roomNum}
-                                </span>
-                                <span className="text-[9px] uppercase block tracking-wider truncate text-[#A0A0A0]">
-                                  {r.roomType?.name}
-                                </span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-
-                    <PaginationFooter
-                      currentPage={overviewRoomPage}
-                      totalPages={totalOverviewRoomPages}
-                      onPageChange={setOverviewRoomPage}
-                      totalItems={filteredOverviewRooms.length}
-                    />
-                  </div>
-                </div>
+                <AdminOverviewTab
+                  adminData={adminData}
+                  occupancyPct={occupancyPct}
+                  uniqueResortsInRooms={uniqueResortsInRooms}
+                  overviewResortFilter={overviewResortFilter}
+                  setOverviewResortFilter={setOverviewResortFilter}
+                  overviewRoomFilter={overviewRoomFilter}
+                  setOverviewRoomFilter={setOverviewRoomFilter}
+                  overviewRoomSearch={overviewRoomSearch}
+                  setOverviewRoomSearch={setOverviewRoomSearch}
+                  overviewRoomPage={overviewRoomPage}
+                  setOverviewRoomPage={setOverviewRoomPage}
+                  totalOverviewRoomPages={totalOverviewRoomPages}
+                  paginatedOverviewRooms={paginatedOverviewRooms}
+                  filteredOverviewRoomsCount={filteredOverviewRooms.length}
+                  onNavigateTab={handleTabChange}
+                  onDispatchRoomTask={(roomId) => {
+                    setAssignRoomId(roomId);
+                    setAssignModalOpen(true);
+                  }}
+                />
               )}
 
-              {/* TAB 2: BOOKINGS DESK */}
               {activeTab === 'bookings' && (
-                <div className="bg-[#1A1A1A] rounded-2xl p-5 sm:p-6 border border-white/8 flex flex-col flex-1 min-h-0 md:overflow-hidden">
-                  <div className="shrink-0 pb-5 border-b border-white/8 space-y-4">
-                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                      <div>
-                        <h2 className="font-heading text-2xl text-white">Bookings Desk</h2>
-                        <p className="text-xs text-[#8A8A8A] mt-0.5">
-                          Manage guest check-ins, check-outs, and stay modifications
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={exportBookingsCSV}
-                          className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
-                        >
-                          <FileSpreadsheet className="h-4 w-4 text-emerald-400" /> Export CSV
-                        </button>
-                        <select
-                          aria-label="Rows per page"
-                          value={bookingPageSize}
-                          onChange={(e) => {
-                            setBookingPageSize(Number(e.target.value));
-                            setBookingPage(1);
-                          }}
-                          className="bg-[#141414] border border-white/10 text-white rounded-xl px-3 py-1.5 text-xs"
-                        >
-                          <option value={8}>8 / page</option>
-                          <option value={15}>15 / page</option>
-                          <option value={25}>25 / page</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                      <div className="flex flex-wrap gap-2.5 flex-1">
-                        <div className="relative flex-1 min-w-[200px] max-w-sm">
-                          <Search className="h-4 w-4 absolute left-3 top-2.5 text-[#8A8A8A]" />
-                          <input
-                            type="text"
-                            placeholder="Search guest, email, resort..."
-                            value={bookingSearchQuery}
-                            onChange={(e) => {
-                              setBookingSearchQuery(e.target.value);
-                              setBookingPage(1);
-                            }}
-                            className="w-full bg-[#141414] border border-white/10 text-white rounded-xl pl-9 pr-3 py-2 text-xs focus:outline-none focus:border-brand-accent"
-                          />
-                        </div>
-                        <select
-                          aria-label="Filter bookings by resort"
-                          value={bookingResortFilter}
-                          onChange={(e) => {
-                            setBookingResortFilter(e.target.value);
-                            setBookingPage(1);
-                          }}
-                          className="bg-[#141414] border border-white/10 text-white rounded-xl px-3 py-2 text-xs max-w-[180px]"
-                        >
-                          <option value="ALL">All Resorts</option>
-                          {uniqueResortsInRooms.map((r) => (
-                            <option key={r.id} value={r.id}>
-                              {r.name}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div className="flex flex-wrap gap-1.5 text-[10px] font-bold uppercase tracking-wider">
-                        {(['ALL', 'PENDING', 'CONFIRMED', 'CANCELED', 'ACTIVE_STAYS'] as const).map(
-                          (filter) => (
-                            <button
-                              key={filter}
-                              type="button"
-                              onClick={() => {
-                                setBookingFilterStatus(filter);
-                                setBookingPage(1);
-                              }}
-                              className={`px-3 py-1.5 rounded-full border transition-all cursor-pointer ${
-                                bookingFilterStatus === filter
-                                  ? 'bg-brand-accent text-white border-brand-accent'
-                                  : 'bg-white/5 text-[#8A8A8A] border-white/8 hover:text-white'
-                              }`}
-                            >
-                              {filter.replace('_', ' ')}
-                            </button>
-                          )
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex-1 md:overflow-y-auto min-h-0 py-4">
-                    {tabLoading ? (
-                      <DashboardTableSkeleton rows={bookingPageSize} cols={6} />
-                    ) : paginatedBookings.length === 0 ? (
-                      <div className="text-center py-12 text-[#8A8A8A] text-sm">
-                        No bookings match filter.
-                      </div>
-                    ) : (
-                      <>
-                        {/* Mobile Cards */}
-                        <div className="space-y-3 md:hidden">
-                          {paginatedBookings.map((r) => {
-                            const isActiveStay =
-                              r.status === 'CONFIRMED' && r.room?.status === 'OCCUPIED';
-                            const isPendingCheckIn =
-                              (r.status === 'PENDING' || r.status === 'CONFIRMED') &&
-                              r.room?.status !== 'OCCUPIED' &&
-                              r.room?.status !== 'DIRTY';
-                            return (
-                              <div
-                                key={r.id}
-                                className="p-4 rounded-xl bg-[#141414] border border-white/8 space-y-3 text-xs"
-                              >
-                                <div className="flex justify-between items-start gap-2">
-                                  <div>
-                                    <span className="font-bold text-white block">
-                                      {r.guest?.fullName}
-                                    </span>
-                                    <span className="text-[11px] text-[#8A8A8A]">
-                                      {r.room?.resort?.name} &bull; Room {r.room?.roomNum}
-                                    </span>
-                                  </div>
-                                  <StatusBadge status={r.status} />
-                                </div>
-                                <div className="flex justify-between text-[#A0A0A0]">
-                                  <span>
-                                    {new Date(r.checkIn).toLocaleDateString()} –{' '}
-                                    {new Date(r.checkOut).toLocaleDateString()}
-                                  </span>
-                                  <span className="font-bold text-brand-accent font-mono">
-                                    ${Number(r.totalAmount).toFixed(0)}
-                                  </span>
-                                </div>
-                                <div className="flex flex-wrap gap-2 pt-2 border-t border-white/6">
-                                  <button
-                                    type="button"
-                                    onClick={() => setSelectedDetailBooking(r)}
-                                    className="px-2.5 py-1.5 rounded-lg bg-white/5 text-white text-[10px] font-bold uppercase cursor-pointer"
-                                  >
-                                    Details
-                                  </button>
-                                  {isPendingCheckIn && (
-                                    <button
-                                      type="button"
-                                      disabled={actionLoadingId !== null}
-                                      onClick={() => handleBookingAction(r.id, 'CHECK_IN')}
-                                      className="bg-emerald-500/15 text-emerald-400 px-2.5 py-1.5 rounded-lg text-[10px] uppercase font-bold cursor-pointer"
-                                    >
-                                      Check In
-                                    </button>
-                                  )}
-                                  {isActiveStay && (
-                                    <button
-                                      type="button"
-                                      disabled={actionLoadingId !== null}
-                                      onClick={() => handleBookingAction(r.id, 'CHECK_OUT')}
-                                      className="bg-brand-accent/15 text-brand-accent px-2.5 py-1.5 rounded-lg text-[10px] uppercase font-bold cursor-pointer"
-                                    >
-                                      Check Out
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-
-                        {/* Desktop Table */}
-                        <div className="hidden md:block overflow-x-auto">
-                          <table className="w-full text-left text-xs border-collapse min-w-[740px]">
-                            <thead>
-                              <tr className="border-b border-white/8 text-[#8A8A8A] uppercase tracking-widest font-bold sticky top-0 bg-[#1A1A1A] z-10">
-                                <th className="pb-3">Guest Profile</th>
-                                <th className="pb-3 px-3">Room / Resort</th>
-                                <th className="pb-3 px-3">Stay Dates</th>
-                                <th className="pb-3 px-3">Total</th>
-                                <th className="pb-3 px-3">Status</th>
-                                <th className="pb-3 text-right">Actions</th>
-                              </tr>
-                            </thead>
-                            <tbody className="text-[#A0A0A0] divide-y divide-white/6">
-                              {paginatedBookings.map((r) => {
-                                const isActiveStay =
-                                  r.status === 'CONFIRMED' && r.room?.status === 'OCCUPIED';
-                                const isPendingCheckIn =
-                                  (r.status === 'PENDING' || r.status === 'CONFIRMED') &&
-                                  r.room?.status !== 'OCCUPIED' &&
-                                  r.room?.status !== 'DIRTY';
-                                return (
-                                  <tr key={r.id} className="hover:bg-white/[0.02]">
-                                    <td className="py-3.5">
-                                      <span className="font-semibold text-white block">
-                                        {r.guest?.fullName}
-                                      </span>
-                                      <span className="text-[11px] text-[#8A8A8A] block">
-                                        {r.guest?.email}
-                                      </span>
-                                    </td>
-                                    <td className="py-3.5 px-3">
-                                      <span className="font-semibold text-white block">
-                                        Room {r.room?.roomNum}
-                                      </span>
-                                      <span className="text-[11px] text-[#8A8A8A] block truncate max-w-[160px]">
-                                        {r.room?.resort?.name}
-                                      </span>
-                                    </td>
-                                    <td className="py-3.5 px-3 font-mono text-[11px] text-[#D6D3CE]">
-                                      {new Date(r.checkIn).toLocaleDateString()} –{' '}
-                                      {new Date(r.checkOut).toLocaleDateString()}
-                                    </td>
-                                    <td className="py-3.5 px-3 font-bold text-white font-mono">
-                                      ${Number(r.totalAmount).toFixed(0)}
-                                    </td>
-                                    <td className="py-3.5 px-3">
-                                      <StatusBadge status={r.status} />
-                                    </td>
-                                    <td className="py-3.5 text-right">
-                                      <div className="flex justify-end gap-1.5">
-                                        <button
-                                          type="button"
-                                          onClick={() => setSelectedDetailBooking(r)}
-                                          className="bg-white/5 hover:bg-white/10 text-white p-1.5 rounded-lg cursor-pointer"
-                                          title="View booking details"
-                                        >
-                                          <Eye className="h-3.5 w-3.5" />
-                                        </button>
-                                        {isPendingCheckIn && (
-                                          <button
-                                            type="button"
-                                            disabled={actionLoadingId !== null}
-                                            onClick={() => handleBookingAction(r.id, 'CHECK_IN')}
-                                            className="bg-emerald-500/12 text-emerald-400 px-2.5 py-1 rounded-lg text-[10px] uppercase font-bold hover:bg-emerald-500/20 cursor-pointer"
-                                          >
-                                            Check In
-                                          </button>
-                                        )}
-                                        {isActiveStay && (
-                                          <button
-                                            type="button"
-                                            disabled={actionLoadingId !== null}
-                                            onClick={() => handleBookingAction(r.id, 'CHECK_OUT')}
-                                            className="bg-brand-accent/15 text-brand-accent px-2.5 py-1 rounded-lg text-[10px] uppercase font-bold hover:bg-brand-accent/25 cursor-pointer"
-                                          >
-                                            Check Out
-                                          </button>
-                                        )}
-                                        {r.status !== 'CANCELED' && (
-                                          <button
-                                            type="button"
-                                            disabled={actionLoadingId !== null}
-                                            onClick={() => handleCancelBooking(r.id)}
-                                            className="bg-rose-500/12 text-rose-400 px-2.5 py-1 rounded-lg text-[10px] uppercase font-bold hover:bg-rose-500/20 cursor-pointer"
-                                          >
-                                            Cancel
-                                          </button>
-                                        )}
-                                      </div>
-                                    </td>
-                                  </tr>
-                                );
-                              })}
-                            </tbody>
-                          </table>
-                        </div>
-                      </>
-                    )}
-                  </div>
-
-                  <PaginationFooter
-                    currentPage={bookingPage}
-                    totalPages={totalBookingPages}
-                    onPageChange={setBookingPage}
-                    totalItems={filteredBookings.length}
-                  />
-                </div>
+                <AdminBookingsTab
+                  adminBookings={adminBookings}
+                  filteredBookingsCount={filteredBookings.length}
+                  paginatedBookings={paginatedBookings}
+                  tabLoading={tabLoading}
+                  bookingPage={bookingPage}
+                  setBookingPage={setBookingPage}
+                  bookingPageSize={bookingPageSize}
+                  setBookingPageSize={setBookingPageSize}
+                  totalBookingPages={totalBookingPages}
+                  bookingSearchQuery={bookingSearchQuery}
+                  setBookingSearchQuery={setBookingSearchQuery}
+                  bookingResortFilter={bookingResortFilter}
+                  setBookingResortFilter={setBookingResortFilter}
+                  bookingFilterStatus={bookingFilterStatus}
+                  setBookingFilterStatus={setBookingFilterStatus}
+                  uniqueResortsInRooms={uniqueResortsInRooms}
+                  actionLoadingId={actionLoadingId}
+                  onExportCSV={exportBookingsCSV}
+                  onSelectDetail={setSelectedDetailBooking}
+                  onBookingAction={handleBookingAction}
+                  onCancelBooking={handleCancelBooking}
+                />
               )}
 
-              {/* TAB 3: HOUSEKEEPING */}
               {activeTab === 'rooms' && (
-                <div className="bg-[#1A1A1A] rounded-2xl p-5 sm:p-6 border border-white/8 flex flex-col flex-1 min-h-0 md:overflow-hidden">
-                  <div className="shrink-0 pb-5 border-b border-white/8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                    <div>
-                      <h2 className="font-heading text-2xl text-white">Housekeeping &amp; Operations</h2>
-                      <p className="text-xs text-[#8A8A8A] mt-0.5">
-                        Dispatch turnover cleaning and maintenance tasks
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
-                      <div className="relative flex-1 sm:flex-initial">
-                        <Search className="h-3.5 w-3.5 absolute left-3 top-2.5 text-[#8A8A8A]" />
-                        <input
-                          type="text"
-                          placeholder="Search room or resort..."
-                          value={hkSearchQuery}
-                          onChange={(e) => {
-                            setHkSearchQuery(e.target.value);
-                            setHkPage(1);
-                          }}
-                          className="bg-[#141414] border border-white/10 text-white rounded-xl pl-9 pr-3 py-1.5 text-xs w-full sm:w-44"
-                        />
-                      </div>
-                      <select
-                        aria-label="Filter rooms by status"
-                        value={hkRoomFilter}
-                        onChange={(e) => {
-                          setHkRoomFilter(
-                            e.target.value as
-                              | 'ALL'
-                              | 'AVAILABLE'
-                              | 'OCCUPIED'
-                              | 'DIRTY'
-                              | 'MAINTENANCE'
-                          );
-                          setHkPage(1);
-                        }}
-                        className="bg-[#141414] border border-white/10 text-white rounded-xl px-3 py-1.5 text-xs"
-                      >
-                        <option value="ALL">All Statuses</option>
-                        <option value="AVAILABLE">Available</option>
-                        <option value="OCCUPIED">Occupied</option>
-                        <option value="DIRTY">Dirty</option>
-                        <option value="MAINTENANCE">Maintenance</option>
-                      </select>
-                      <button
-                        type="button"
-                        onClick={() => setAssignModalOpen(true)}
-                        className="bg-brand-accent hover:bg-brand-accent-hover text-white px-4 py-2 rounded-xl text-xs uppercase font-bold flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Plus className="h-4 w-4" /> Assign Task
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="flex-1 md:overflow-y-auto min-h-0 py-4">
-                    {tabLoading ? (
-                      <RoomsBoardSkeleton />
-                    ) : (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        {paginatedHkRooms.map((r) => (
-                          <div
-                            key={r.id}
-                            className="p-4 rounded-xl bg-[#141414] border border-white/8 space-y-2.5 flex flex-col justify-between"
-                          >
-                            <div className="flex justify-between items-center gap-2">
-                              <span className="font-bold text-white text-sm font-mono">
-                                Room {r.roomNum}
-                              </span>
-                              <StatusBadge status={r.status} />
-                            </div>
-                            <div className="text-xs text-[#A0A0A0]">
-                              <span className="block truncate text-white font-medium">
-                                {r.resort?.name}
-                              </span>
-                              <span className="text-[11px] text-[#8A8A8A]">
-                                {r.roomType?.name} &bull; Floor {r.floor}
-                              </span>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setAssignRoomId(r.id);
-                                setAssignModalOpen(true);
-                              }}
-                              className="w-full py-2 rounded-lg bg-white/[0.04] hover:bg-brand-accent/15 hover:text-brand-accent border border-white/8 text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer"
-                            >
-                              Dispatch Task
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <PaginationFooter
-                    currentPage={hkPage}
-                    totalPages={totalHkPages}
-                    onPageChange={setHkPage}
-                    totalItems={filteredHkRooms.length}
-                  />
-                </div>
+                <AdminHousekeepingTab
+                  hkRooms={hkRooms}
+                  filteredHkRoomsCount={filteredHkRooms.length}
+                  paginatedHkRooms={paginatedHkRooms}
+                  hkRoomFilter={hkRoomFilter}
+                  setHkRoomFilter={setHkRoomFilter}
+                  hkSearchQuery={hkSearchQuery}
+                  setHkSearchQuery={setHkSearchQuery}
+                  hkPage={hkPage}
+                  setHkPage={setHkPage}
+                  totalHkPages={totalHkPages}
+                  tabLoading={tabLoading}
+                  onOpenAssignModal={(roomId) => {
+                    if (roomId) setAssignRoomId(roomId);
+                    setAssignModalOpen(true);
+                  }}
+                />
               )}
 
-              {/* TAB 4: STAFFING */}
               {activeTab === 'staff' && (
-                <div className="bg-[#1A1A1A] rounded-2xl p-5 sm:p-6 border border-white/8 flex flex-col flex-1 min-h-0 md:overflow-hidden">
-                  <div className="shrink-0 pb-5 border-b border-white/8 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-                    <div>
-                      <h2 className="font-heading text-2xl text-white">Staff Management</h2>
-                      <p className="text-xs text-[#8A8A8A] mt-0.5">
-                        Directory of registered operators and department assignments
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
-                      <div className="relative flex-1 sm:flex-initial">
-                        <Search className="h-3.5 w-3.5 absolute left-3 top-2.5 text-[#8A8A8A]" />
-                        <input
-                          type="text"
-                          placeholder="Search staff..."
-                          value={staffSearchQuery}
-                          onChange={(e) => {
-                            setStaffSearchQuery(e.target.value);
-                            setStaffPage(1);
-                          }}
-                          className="bg-[#141414] border border-white/10 text-white rounded-xl pl-9 pr-3 py-1.5 text-xs w-full sm:w-44"
-                        />
-                      </div>
-                      <select
-                        aria-label="Filter staff by role"
-                        value={staffRoleFilter}
-                        onChange={(e) => {
-                          setStaffRoleFilter(e.target.value);
-                          setStaffPage(1);
-                        }}
-                        className="bg-[#141414] border border-white/10 text-white rounded-xl px-3 py-1.5 text-xs"
-                      >
-                        <option value="ALL">All Roles</option>
-                        <option value="STAFF">Staff</option>
-                        <option value="ADMIN">Admin</option>
-                      </select>
-                      <select
-                        aria-label="Filter staff by shift"
-                        value={staffShiftFilter}
-                        onChange={(e) => {
-                          setStaffShiftFilter(e.target.value);
-                          setStaffPage(1);
-                        }}
-                        className="bg-[#141414] border border-white/10 text-white rounded-xl px-3 py-1.5 text-xs"
-                      >
-                        <option value="ALL">All Shifts</option>
-                        <option value="Day">Day Shift</option>
-                        <option value="Night">Night Shift</option>
-                      </select>
-                      <button
-                        type="button"
-                        onClick={() => setStaffModalOpen(true)}
-                        className="bg-brand-accent hover:bg-brand-accent-hover text-white px-4 py-2 rounded-xl text-xs uppercase font-bold flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Plus className="h-4 w-4" /> Add Staff
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="flex-1 md:overflow-y-auto min-h-0 py-4">
-                    {tabLoading ? (
-                      <DashboardTableSkeleton rows={staffPageSize} cols={5} />
-                    ) : (
-                      <>
-                        <div className="space-y-3 md:hidden">
-                          {paginatedStaff.map((s) => (
-                            <div
-                              key={s.id}
-                              className="p-4 rounded-xl bg-[#141414] border border-white/8 flex items-center justify-between gap-3 text-xs"
-                            >
-                              <div className="min-w-0">
-                                <span className="font-bold text-white block truncate">
-                                  {s.fullName || s.name}
-                                </span>
-                                <span className="text-[11px] text-[#8A8A8A] block truncate">
-                                  {s.email}
-                                </span>
-                                <span className="text-[10px] text-brand-accent mt-1 block">
-                                  {s.role} &bull; {s.shift} Shift &bull; {s.department?.name || 'General'}
-                                </span>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => setDeletingStaffId(s.id)}
-                                className="text-rose-400 p-2 rounded-lg bg-rose-500/10 shrink-0 cursor-pointer"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-
-                        <div className="hidden md:block overflow-x-auto">
-                          <table className="w-full text-left text-xs border-collapse min-w-[640px]">
-                            <thead>
-                              <tr className="border-b border-white/8 text-[#8A8A8A] uppercase tracking-widest font-bold sticky top-0 bg-[#1A1A1A]">
-                                <th className="pb-3">Name / Email</th>
-                                <th className="pb-3 px-3">Role</th>
-                                <th className="pb-3 px-3">Shift</th>
-                                <th className="pb-3 px-3">Department</th>
-                                <th className="pb-3 text-right">Actions</th>
-                              </tr>
-                            </thead>
-                            <tbody className="text-[#A0A0A0] divide-y divide-white/6">
-                              {paginatedStaff.map((s) => (
-                                <tr key={s.id} className="hover:bg-white/[0.02]">
-                                  <td className="py-3.5">
-                                    <span className="font-semibold text-white block">
-                                      {s.fullName || s.name}
-                                    </span>
-                                    <span className="text-[11px] text-[#8A8A8A]">{s.email}</span>
-                                  </td>
-                                  <td className="py-3.5 px-3">
-                                    <span className="px-2.5 py-0.5 rounded-full text-[9px] font-bold border uppercase bg-white/5 text-white border-white/10">
-                                      {s.role}
-                                    </span>
-                                  </td>
-                                  <td className="py-3.5 px-3 font-medium text-white">
-                                    {s.shift || 'Day'}
-                                  </td>
-                                  <td className="py-3.5 px-3 text-[#A0A0A0]">
-                                    {s.department?.name || 'General'}
-                                  </td>
-                                  <td className="py-3.5 text-right">
-                                    {deletingStaffId === s.id ? (
-                                      <div className="flex justify-end gap-1.5">
-                                        <button
-                                          type="button"
-                                          disabled={actionLoadingId === s.id}
-                                          onClick={() => executeDeleteStaff(s.id)}
-                                          className="bg-rose-500 text-white text-[10px] font-bold py-1 px-2.5 rounded cursor-pointer"
-                                        >
-                                          Confirm
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => setDeletingStaffId(null)}
-                                          className="bg-white/10 text-white text-[10px] font-bold py-1 px-2.5 rounded cursor-pointer"
-                                        >
-                                          Cancel
-                                        </button>
-                                      </div>
-                                    ) : (
-                                      <button
-                                        type="button"
-                                        onClick={() => setDeletingStaffId(s.id)}
-                                        className="text-rose-400 hover:text-rose-300 p-1.5 rounded-lg hover:bg-rose-500/10 cursor-pointer"
-                                      >
-                                        <Trash2 className="h-4 w-4" />
-                                      </button>
-                                    )}
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </>
-                    )}
-                  </div>
-
-                  <PaginationFooter
-                    currentPage={staffPage}
-                    totalPages={totalStaffPages}
-                    onPageChange={setStaffPage}
-                    totalItems={filteredStaff.length}
-                  />
-                </div>
+                <AdminStaffTab
+                  staffsList={staffsList}
+                  filteredStaffCount={filteredStaff.length}
+                  paginatedStaff={paginatedStaff}
+                  staffSearchQuery={staffSearchQuery}
+                  setStaffSearchQuery={setStaffSearchQuery}
+                  staffRoleFilter={staffRoleFilter}
+                  setStaffRoleFilter={setStaffRoleFilter}
+                  staffShiftFilter={staffShiftFilter}
+                  setStaffShiftFilter={setStaffShiftFilter}
+                  staffPage={staffPage}
+                  setStaffPage={setStaffPage}
+                  totalStaffPages={totalStaffPages}
+                  tabLoading={tabLoading}
+                  deletingStaffId={deletingStaffId}
+                  setDeletingStaffId={setDeletingStaffId}
+                  actionLoadingId={actionLoadingId}
+                  onExecuteDeleteStaff={executeDeleteStaff}
+                  onOpenStaffModal={() => setStaffModalOpen(true)}
+                />
               )}
 
-              {/* TAB 5: ROLES */}
               {activeTab === 'roles' && (
-                <div className="bg-[#1A1A1A] rounded-2xl p-5 sm:p-6 border border-white/8 flex flex-col flex-1 min-h-0 md:overflow-hidden">
-                  <div className="shrink-0 pb-5 border-b border-white/8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                    <div>
-                      <h2 className="font-heading text-2xl text-white">Roles &amp; Access Control</h2>
-                      <p className="text-xs text-[#8A8A8A] mt-0.5">
-                        Create custom staff roles and permission flags
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setRoleModalOpen(true)}
-                      className="bg-brand-accent hover:bg-brand-accent-hover text-white px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Plus className="h-4 w-4" /> Create Role
-                    </button>
-                  </div>
-
-                  <div className="flex-1 md:overflow-y-auto min-h-0 py-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                    {rolesList.map((r) => (
-                      <div
-                        key={r.id}
-                        className="bg-[#141414] border border-white/10 rounded-2xl p-5 flex flex-col justify-between"
-                      >
-                        <div>
-                          <div className="flex items-center justify-between mb-3">
-                            <span className="px-3 py-1 bg-brand-accent/15 border border-brand-accent/25 text-brand-accent font-mono font-bold text-xs rounded-lg uppercase">
-                              {r.name}
-                            </span>
-                            <span className="text-[10px] text-[#A0A0A0] font-semibold bg-white/5 px-2.5 py-1 rounded-full">
-                              {r.staffCount || 0} Staff
-                            </span>
-                          </div>
-                          <p className="text-[#A0A0A0] text-xs leading-relaxed mb-4">
-                            {r.description}
-                          </p>
-                          <div className="flex flex-wrap gap-1.5 mb-4">
-                            {r.permissions?.map((p) => (
-                              <span
-                                key={p}
-                                className="bg-white/5 border border-white/8 text-[#D6D3CE] text-[9px] font-mono px-2 py-0.5 rounded"
-                              >
-                                {p}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-
-                        <div className="pt-3 border-t border-white/8 flex justify-end">
-                          {r.name !== 'ADMIN' && r.name !== 'STAFF' && (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteRole(r.id)}
-                              className="text-rose-400 hover:text-rose-300 text-xs font-bold uppercase flex items-center gap-1 hover:bg-rose-500/10 px-3 py-1.5 rounded-lg cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" /> Delete
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <AdminRolesTab
+                  rolesList={rolesList}
+                  tabLoading={tabLoading}
+                  deletingRoleId={deletingRoleId}
+                  setDeletingRoleId={setDeletingRoleId}
+                  actionLoadingId={actionLoadingId}
+                  onDeleteRole={handleDeleteRole}
+                  onOpenRoleModal={() => setRoleModalOpen(true)}
+                />
               )}
 
-              {/* TAB 6: DEPARTMENTS */}
               {activeTab === 'depts' && (
-                <div className="bg-[#1A1A1A] rounded-2xl p-5 sm:p-6 border border-white/8 flex flex-col flex-1 min-h-0 md:overflow-hidden">
-                  <div className="shrink-0 pb-5 border-b border-white/8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                    <div>
-                      <h2 className="font-heading text-2xl text-white">Departments</h2>
-                      <p className="text-xs text-[#8A8A8A] mt-0.5">
-                        Organize resort operational divisions and team leads
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
-                      <div className="relative flex-1 sm:flex-initial">
-                        <Search className="h-3.5 w-3.5 absolute left-3 top-2.5 text-[#8A8A8A]" />
-                        <input
-                          type="text"
-                          placeholder="Search dept..."
-                          value={deptSearchQuery}
-                          onChange={(e) => {
-                            setDeptSearchQuery(e.target.value);
-                            setDeptPage(1);
-                          }}
-                          className="bg-[#141414] border border-white/10 text-white rounded-xl pl-9 pr-3 py-1.5 text-xs w-full sm:w-44"
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setDeptModalOpen(true)}
-                        className="bg-brand-accent hover:bg-brand-accent-hover text-white px-4 py-2 rounded-xl text-xs uppercase font-bold flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Plus className="h-4 w-4" /> Add Department
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="flex-1 md:overflow-y-auto min-h-0 py-4">
-                    {tabLoading ? (
-                      <DashboardTableSkeleton rows={deptPageSize} cols={4} />
-                    ) : (
-                      <>
-                        <div className="space-y-3 md:hidden">
-                          {paginatedDepts.map((d) => (
-                            <div
-                              key={d.id}
-                              className="p-4 rounded-xl bg-[#141414] border border-white/8 flex items-center justify-between text-xs"
-                            >
-                              <div>
-                                <span className="font-bold text-white block">{d.name}</span>
-                                <span className="text-[11px] text-[#8A8A8A]">
-                                  Lead: {d.managerName || 'Unassigned'} &bull;{' '}
-                                  <strong className="text-brand-accent">
-                                    {d.staffs?.length ?? d._count?.staff ?? 0} Members
-                                  </strong>
-                                </span>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => executeDeleteDept(d.id)}
-                                className="text-rose-400 p-2 rounded-lg bg-rose-500/10 cursor-pointer"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-
-                        <div className="hidden md:block overflow-x-auto">
-                          <table className="w-full text-left text-xs border-collapse min-w-[540px]">
-                            <thead>
-                              <tr className="border-b border-white/8 text-[#8A8A8A] uppercase tracking-widest font-bold sticky top-0 bg-[#1A1A1A]">
-                                <th className="pb-3">Department Name</th>
-                                <th className="pb-3 px-3">Manager / Head</th>
-                                <th className="pb-3 px-3">Active Staff</th>
-                                <th className="pb-3 text-right">Actions</th>
-                              </tr>
-                            </thead>
-                            <tbody className="text-[#A0A0A0] divide-y divide-white/6">
-                              {paginatedDepts.map((d) => (
-                                <tr key={d.id} className="hover:bg-white/[0.02]">
-                                  <td className="py-3.5 font-semibold text-white">{d.name}</td>
-                                  <td className="py-3.5 px-3 text-white">
-                                    {d.managerName || 'Unassigned'}
-                                  </td>
-                                  <td className="py-3.5 px-3 font-bold text-brand-accent font-mono">
-                                    {d.staffs?.length ?? d._count?.staff ?? 0} Members
-                                  </td>
-                                  <td className="py-3.5 text-right">
-                                    {deletingDeptId === d.id ? (
-                                      <div className="flex justify-end gap-1.5">
-                                        <button
-                                          type="button"
-                                          disabled={actionLoadingId === d.id}
-                                          onClick={() => executeDeleteDept(d.id)}
-                                          className="bg-rose-500 text-white text-[10px] font-bold py-1 px-2.5 rounded cursor-pointer"
-                                        >
-                                          Confirm
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => setDeletingDeptId(null)}
-                                          className="bg-white/10 text-white text-[10px] font-bold py-1 px-2.5 rounded cursor-pointer"
-                                        >
-                                          Cancel
-                                        </button>
-                                      </div>
-                                    ) : (
-                                      <button
-                                        type="button"
-                                        onClick={() => setDeletingDeptId(d.id)}
-                                        className="text-rose-400 hover:text-rose-300 p-1.5 rounded-lg hover:bg-rose-500/10 cursor-pointer"
-                                      >
-                                        <Trash2 className="h-4 w-4" />
-                                      </button>
-                                    )}
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </>
-                    )}
-                  </div>
-
-                  <PaginationFooter
-                    currentPage={deptPage}
-                    totalPages={totalDeptPages}
-                    onPageChange={setDeptPage}
-                    totalItems={filteredDepts.length}
-                  />
-                </div>
+                <AdminDeptsTab
+                  depts={depts}
+                  filteredDeptsCount={filteredDepts.length}
+                  paginatedDepts={paginatedDepts}
+                  deptSearchQuery={deptSearchQuery}
+                  setDeptSearchQuery={setDeptSearchQuery}
+                  deptPage={deptPage}
+                  setDeptPage={setDeptPage}
+                  totalDeptPages={totalDeptPages}
+                  tabLoading={tabLoading}
+                  deletingDeptId={deletingDeptId}
+                  setDeletingDeptId={setDeletingDeptId}
+                  actionLoadingId={actionLoadingId}
+                  onExecuteDeleteDept={executeDeleteDept}
+                  onOpenDeptModal={() => setDeptModalOpen(true)}
+                />
               )}
 
-              {/* TAB 7: SERVICES */}
               {activeTab === 'services' && (
-                <div className="bg-[#1A1A1A] rounded-2xl p-5 sm:p-6 border border-white/8 flex flex-col flex-1 min-h-0 md:overflow-hidden">
-                  <div className="shrink-0 pb-5 border-b border-white/8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                    <div>
-                      <h2 className="font-heading text-2xl text-white">Services Catalog</h2>
-                      <p className="text-xs text-[#8A8A8A] mt-0.5">
-                        Spa rituals, dining packages, and guest excursion add-ons
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
-                      <div className="relative flex-1 sm:flex-initial">
-                        <Search className="h-3.5 w-3.5 absolute left-3 top-2.5 text-[#8A8A8A]" />
-                        <input
-                          type="text"
-                          placeholder="Search service..."
-                          value={serviceSearchQuery}
-                          onChange={(e) => {
-                            setServiceSearchQuery(e.target.value);
-                            setServicePage(1);
-                          }}
-                          className="bg-[#141414] border border-white/10 text-white rounded-xl pl-9 pr-3 py-1.5 text-xs w-full sm:w-44"
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setServiceModalOpen(true)}
-                        className="bg-brand-accent hover:bg-brand-accent-hover text-white px-4 py-2 rounded-xl text-xs uppercase font-bold flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Plus className="h-4 w-4" /> Add Service
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="flex-1 md:overflow-y-auto min-h-0 py-4">
-                    {tabLoading ? (
-                      <DashboardTableSkeleton rows={servicePageSize} cols={5} />
-                    ) : (
-                      <>
-                        <div className="space-y-3 md:hidden">
-                          {paginatedServices.map((s) => (
-                            <div
-                              key={s.id}
-                              className="p-4 rounded-xl bg-[#141414] border border-white/8 flex items-center justify-between gap-3 text-xs"
-                            >
-                              <div>
-                                <span className="font-bold text-white block">{s.name}</span>
-                                <span className="text-[11px] text-[#8A8A8A]">{s.category}</span>
-                                <span className="text-emerald-400 font-bold font-mono block mt-1">
-                                  ${Number(s.price).toFixed(2)}
-                                </span>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteService(s.id)}
-                                className="text-rose-400 p-2 rounded-lg bg-rose-500/10 cursor-pointer"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-
-                        <div className="hidden md:block overflow-x-auto">
-                          <table className="w-full text-left text-xs border-collapse min-w-[600px]">
-                            <thead>
-                              <tr className="border-b border-white/8 text-[#8A8A8A] uppercase tracking-widest font-bold sticky top-0 bg-[#1A1A1A]">
-                                <th className="pb-3">Service Name</th>
-                                <th className="pb-3 px-3">Category</th>
-                                <th className="pb-3 px-3">Price</th>
-                                <th className="pb-3 px-3">Assigned Host</th>
-                                <th className="pb-3 text-right">Actions</th>
-                              </tr>
-                            </thead>
-                            <tbody className="text-[#A0A0A0] divide-y divide-white/6">
-                              {paginatedServices.map((s) => (
-                                <tr key={s.id} className="hover:bg-white/[0.02]">
-                                  <td className="py-3.5 font-semibold text-white">{s.name}</td>
-                                  <td className="py-3.5 px-3">
-                                    <span className="bg-brand-accent/12 text-brand-accent border border-brand-accent/25 px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase">
-                                      {s.category}
-                                    </span>
-                                  </td>
-                                  <td className="py-3.5 px-3 font-bold text-emerald-400 font-mono">
-                                    ${Number(s.price).toFixed(2)}
-                                  </td>
-                                  <td className="py-3.5 px-3 text-white">
-                                    {s.staffName || 'Unassigned'}
-                                  </td>
-                                  <td className="py-3.5 text-right">
-                                    {deletingServiceId === s.id ? (
-                                      <div className="flex justify-end gap-1.5">
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            handleDeleteService(s.id);
-                                            setDeletingServiceId(null);
-                                          }}
-                                          className="bg-rose-500 text-white text-[10px] font-bold py-1 px-2.5 rounded cursor-pointer"
-                                        >
-                                          Confirm
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => setDeletingServiceId(null)}
-                                          className="bg-white/10 text-white text-[10px] font-bold py-1 px-2.5 rounded cursor-pointer"
-                                        >
-                                          Cancel
-                                        </button>
-                                      </div>
-                                    ) : (
-                                      <button
-                                        type="button"
-                                        onClick={() => setDeletingServiceId(s.id)}
-                                        className="text-rose-400 hover:text-rose-300 p-1.5 rounded-lg hover:bg-rose-500/10 cursor-pointer"
-                                      >
-                                        <Trash2 className="h-4 w-4" />
-                                      </button>
-                                    )}
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </>
-                    )}
-                  </div>
-
-                  <PaginationFooter
-                    currentPage={servicePage}
-                    totalPages={totalServicePages}
-                    onPageChange={setServicePage}
-                    totalItems={filteredServices.length}
-                  />
-                </div>
+                <AdminServicesTab
+                  servicesList={servicesList}
+                  filteredServicesCount={filteredServices.length}
+                  paginatedServices={paginatedServices}
+                  serviceSearchQuery={serviceSearchQuery}
+                  setServiceSearchQuery={setServiceSearchQuery}
+                  servicePage={servicePage}
+                  setServicePage={setServicePage}
+                  totalServicePages={totalServicePages}
+                  tabLoading={tabLoading}
+                  deletingServiceId={deletingServiceId}
+                  setDeletingServiceId={setDeletingServiceId}
+                  actionLoadingId={actionLoadingId}
+                  onDeleteService={handleDeleteService}
+                  onOpenServiceModal={() => setServiceModalOpen(true)}
+                />
               )}
 
-              {/* TAB 8: LEDGERS */}
               {activeTab === 'finance' && (
-                <div className="bg-[#1A1A1A] rounded-2xl p-5 sm:p-6 border border-white/8 flex flex-col flex-1 min-h-0 md:overflow-hidden">
-                  <div className="shrink-0 pb-5 border-b border-white/8 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-                    <div>
-                      <h2 className="font-heading text-2xl text-white">Financial Ledgers</h2>
-                      <p className="text-xs text-[#8A8A8A] mt-0.5">
-                        Payment settlements, refunds, and revenue tracking
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
-                      <button
-                        type="button"
-                        onClick={exportFinanceCSV}
-                        className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <FileSpreadsheet className="h-4 w-4 text-emerald-400" /> Export CSV
-                      </button>
-                      <div className="relative flex-1 sm:flex-initial">
-                        <Search className="h-3.5 w-3.5 absolute left-3 top-2.5 text-[#8A8A8A]" />
-                        <input
-                          type="text"
-                          placeholder="Search guest or ID..."
-                          value={financeSearchQuery}
-                          onChange={(e) => {
-                            setFinanceSearchQuery(e.target.value);
-                            setFinancePage(1);
-                          }}
-                          className="bg-[#141414] border border-white/10 text-white rounded-xl pl-9 pr-3 py-1.5 text-xs w-full sm:w-44"
-                        />
-                      </div>
-                      <select
-                        aria-label="Filter payments by status"
-                        value={financeStatusFilter}
-                        onChange={(e) => {
-                          setFinanceStatusFilter(e.target.value);
-                          setFinancePage(1);
-                        }}
-                        className="bg-[#141414] border border-white/10 text-white rounded-xl px-3 py-1.5 text-xs"
-                      >
-                        <option value="ALL">All Statuses</option>
-                        <option value="COMPLETED">Completed</option>
-                        <option value="PENDING">Pending</option>
-                        <option value="REFUNDED">Refunded</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="flex-1 md:overflow-y-auto min-h-0 py-4">
-                    {tabLoading ? (
-                      <DashboardTableSkeleton rows={financePageSize} cols={5} />
-                    ) : (
-                      <>
-                        <div className="space-y-3 md:hidden">
-                          {paginatedPayments.map((p) => (
-                            <div
-                              key={p.id}
-                              className="p-4 rounded-xl bg-[#141414] border border-white/8 space-y-2 text-xs"
-                            >
-                              <div className="flex justify-between items-center">
-                                <span className="font-semibold text-white">
-                                  {p.booking?.guest?.fullName}
-                                </span>
-                                <StatusBadge status={p.status} />
-                              </div>
-                              <div className="flex justify-between text-[#8A8A8A]">
-                                <span>{p.method}</span>
-                                <span className="font-bold text-emerald-400 font-mono">
-                                  ${Number(p.amount).toFixed(2)}
-                                </span>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-
-                        <div className="hidden md:block overflow-x-auto">
-                          <table className="w-full text-left text-xs border-collapse min-w-[640px]">
-                            <thead>
-                              <tr className="border-b border-white/8 text-[#8A8A8A] uppercase tracking-widest font-bold sticky top-0 bg-[#1A1A1A]">
-                                <th className="pb-3">Method / Reference</th>
-                                <th className="pb-3 px-3">Guest</th>
-                                <th className="pb-3 px-3">Amount</th>
-                                <th className="pb-3 px-3">Settlement Date</th>
-                                <th className="pb-3 text-right">Status</th>
-                              </tr>
-                            </thead>
-                            <tbody className="text-[#A0A0A0] divide-y divide-white/6">
-                              {paginatedPayments.map((p) => (
-                                <tr key={p.id} className="hover:bg-white/[0.02]">
-                                  <td className="py-3.5">
-                                    <span className="font-semibold text-white block">
-                                      {p.method}
-                                    </span>
-                                    <span className="font-mono text-[10px] text-[#73706B]">
-                                      {p.id.slice(0, 14)}&hellip;
-                                    </span>
-                                  </td>
-                                  <td className="py-3.5 px-3 font-medium text-white">
-                                    {p.booking?.guest?.fullName}
-                                  </td>
-                                  <td className="py-3.5 px-3 font-bold text-emerald-400 font-mono">
-                                    ${Number(p.amount).toFixed(2)}
-                                  </td>
-                                  <td className="py-3.5 px-3 text-[#8A8A8A]">
-                                    {p.paidAt
-                                      ? new Date(p.paidAt).toLocaleDateString()
-                                      : 'Pending'}
-                                  </td>
-                                  <td className="py-3.5 text-right">
-                                    <StatusBadge status={p.status} />
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </>
-                    )}
-                  </div>
-
-                  <PaginationFooter
-                    currentPage={financePage}
-                    totalPages={totalFinancePages}
-                    onPageChange={setFinancePage}
-                    totalItems={filteredPayments.length}
-                  />
-                </div>
+                <AdminFinanceTab
+                  allPayments={allPayments}
+                  filteredPaymentsCount={filteredPayments.length}
+                  paginatedPayments={paginatedPayments}
+                  financeSearchQuery={financeSearchQuery}
+                  setFinanceSearchQuery={setFinanceSearchQuery}
+                  financeStatusFilter={financeStatusFilter}
+                  setFinanceStatusFilter={setFinanceStatusFilter}
+                  financePage={financePage}
+                  setFinancePage={setFinancePage}
+                  totalFinancePages={totalFinancePages}
+                  tabLoading={tabLoading}
+                  onExportCSV={exportFinanceCSV}
+                />
               )}
 
-              {/* TAB 9: AUDITS */}
               {activeTab === 'audits' && (
-                <div className="bg-[#1A1A1A] rounded-2xl p-5 sm:p-6 border border-white/8 flex flex-col flex-1 min-h-0 md:overflow-hidden">
-                  <div className="shrink-0 pb-5 border-b border-white/8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                    <div>
-                      <h2 className="font-heading text-2xl text-white">System Security Audits</h2>
-                      <p className="text-xs text-[#8A8A8A] mt-0.5">
-                        Chronological operational trail across bookings and settlements
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
-                      <div className="relative flex-1 sm:flex-initial">
-                        <Search className="h-3.5 w-3.5 absolute left-3 top-2.5 text-[#8A8A8A]" />
-                        <input
-                          type="text"
-                          placeholder="Search audit trail..."
-                          value={auditSearchQuery}
-                          onChange={(e) => {
-                            setAuditSearchQuery(e.target.value);
-                            setAuditPage(1);
-                          }}
-                          className="bg-[#141414] border border-white/10 text-white rounded-xl pl-9 pr-3 py-1.5 text-xs w-full sm:w-44"
-                        />
-                      </div>
-                      <select
-                        aria-label="Filter audit events"
-                        value={auditActionFilter}
-                        onChange={(e) => {
-                          setAuditActionFilter(e.target.value);
-                          setAuditPage(1);
-                        }}
-                        className="bg-[#141414] border border-white/10 text-white rounded-xl px-3 py-1.5 text-xs"
-                      >
-                        <option value="ALL">All Events</option>
-                        <option value="BOOKING_CREATED">Booking Created</option>
-                        <option value="PAYMENT_CONFIRMED">Payment Confirmed</option>
-                        <option value="BOOKING_CANCELED">Booking Canceled</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="flex-1 md:overflow-y-auto min-h-0 py-4">
-                    {tabLoading ? (
-                      <AuditLogsSkeleton rows={auditPageSize} />
-                    ) : (
-                      <>
-                        <div className="space-y-3 md:hidden">
-                          {paginatedAuditLogs.map((l) => (
-                            <div
-                              key={l.id}
-                              className="p-4 rounded-xl bg-[#141414] border border-white/8 space-y-1.5 text-xs"
-                            >
-                              <div className="flex justify-between items-center">
-                                <span className="font-bold text-white font-mono text-[11px]">
-                                  {l.action}
-                                </span>
-                                <span className="text-[10px] text-brand-accent font-mono">
-                                  {l.ip}
-                                </span>
-                              </div>
-                              <p className="text-[#A0A0A0]">{l.details}</p>
-                              <span className="text-[10px] text-[#73706B] block">
-                                {l.user} &bull; {new Date(l.timestamp).toLocaleString()}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-
-                        <div className="hidden md:block overflow-x-auto">
-                          <table className="w-full text-left text-xs border-collapse min-w-[680px]">
-                            <thead>
-                              <tr className="border-b border-white/8 text-[#8A8A8A] uppercase tracking-widest font-bold sticky top-0 bg-[#1A1A1A]">
-                                <th className="pb-3">Event</th>
-                                <th className="pb-3 px-3">Actor</th>
-                                <th className="pb-3 px-3">Details</th>
-                                <th className="pb-3 px-3">Timestamp</th>
-                                <th className="pb-3 text-right">IP</th>
-                              </tr>
-                            </thead>
-                            <tbody className="text-[#A0A0A0] divide-y divide-white/6">
-                              {paginatedAuditLogs.map((l) => (
-                                <tr key={l.id} className="hover:bg-white/[0.02]">
-                                  <td className="py-3.5 font-mono font-bold text-white text-[11px]">
-                                    {l.action}
-                                  </td>
-                                  <td className="py-3.5 px-3 text-white font-medium">{l.user}</td>
-                                  <td className="py-3.5 px-3 text-[#8A8A8A]">{l.details}</td>
-                                  <td className="py-3.5 px-3 text-[#8A8A8A] font-mono text-[11px]">
-                                    {new Date(l.timestamp).toLocaleString()}
-                                  </td>
-                                  <td className="py-3.5 text-right font-mono text-[10px] text-brand-accent">
-                                    {l.ip}
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </>
-                    )}
-                  </div>
-
-                  <PaginationFooter
-                    currentPage={auditPage}
-                    totalPages={totalAuditPages}
-                    onPageChange={setAuditPage}
-                    totalItems={filteredAuditLogs.length}
-                  />
-                </div>
+                <AdminAuditsTab
+                  filteredAuditLogsCount={filteredAuditLogs.length}
+                  paginatedAuditLogs={paginatedAuditLogs}
+                  auditSearchQuery={auditSearchQuery}
+                  setAuditSearchQuery={setAuditSearchQuery}
+                  auditActionFilter={auditActionFilter}
+                  setAuditActionFilter={setAuditActionFilter}
+                  auditPage={auditPage}
+                  setAuditPage={setAuditPage}
+                  totalAuditPages={totalAuditPages}
+                  tabLoading={tabLoading}
+                />
               )}
 
-              {/* TAB 10: PROPERTIES */}
               {activeTab === 'resorts' && (
-                <div className="bg-[#1A1A1A] rounded-2xl p-5 sm:p-6 border border-white/8 flex flex-col flex-1 min-h-0 md:overflow-hidden">
-                  <div className="shrink-0 pb-5 border-b border-white/8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                    <div>
-                      <h2 className="font-heading text-2xl text-white">Resort Properties</h2>
-                      <p className="text-xs text-[#8A8A8A] mt-0.5">
-                        Manage portfolio sanctuaries and coordinates
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
-                      <div className="relative flex-1 sm:flex-initial">
-                        <Search className="h-3.5 w-3.5 absolute left-3 top-2.5 text-[#8A8A8A]" />
-                        <input
-                          type="text"
-                          placeholder="Search resort..."
-                          value={resortSearchQuery}
-                          onChange={(e) => {
-                            setResortSearchQuery(e.target.value);
-                            setResortPage(1);
-                          }}
-                          className="bg-[#141414] border border-white/10 text-white rounded-xl pl-9 pr-3 py-1.5 text-xs w-full sm:w-44"
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => router.push('/dashboard/resorts/new')}
-                        className="bg-brand-accent hover:bg-brand-accent-hover text-white px-4 py-2 rounded-xl text-xs uppercase font-bold flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Plus className="h-4 w-4" /> Add Resort
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="flex-1 md:overflow-y-auto min-h-0 py-4">
-                    {tabLoading ? (
-                      <ResortGridSkeleton count={resortPageSize} />
-                    ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                        {paginatedResorts.map((r) => (
-                          <div
-                            key={r.id}
-                            className="rounded-2xl border border-white/8 bg-[#141414] overflow-hidden p-4 space-y-3.5 flex flex-col justify-between"
-                          >
-                            <div className="space-y-3">
-                              <div className="relative h-40 w-full rounded-xl overflow-hidden">
-                                <SafeImage
-                                  src={r.images?.[0]}
-                                  alt={r.name}
-                                  fill
-                                  className="object-cover"
-                                />
-                              </div>
-                              <div className="flex justify-between items-start gap-2">
-                                <h3 className="font-heading text-lg text-white truncate">
-                                  {r.name}
-                                </h3>
-                                <span className="text-xs font-bold text-brand-accent font-mono shrink-0">
-                                  &#9733; {Number(r.rating || 5).toFixed(1)}
-                                </span>
-                              </div>
-                              <p className="text-xs text-[#8A8A8A] line-clamp-2">{r.description}</p>
-                              <span className="text-[11px] text-brand-accent font-semibold flex items-center gap-1">
-                                <MapPin className="h-3 w-3 shrink-0" />
-                                {r.location}
-                              </span>
-                            </div>
-
-                            <div className="pt-3 border-t border-white/8 flex justify-between items-center">
-                              <button
-                                type="button"
-                                onClick={() => router.push(`/dashboard/resorts/${r.id}`)}
-                                className="text-xs text-[#D6D3CE] hover:text-white flex items-center gap-1.5 font-semibold cursor-pointer"
-                              >
-                                <Edit className="h-3.5 w-3.5 text-brand-accent" /> Edit Property
-                              </button>
-                              {deletingResortId === r.id ? (
-                                <div className="flex gap-1.5">
-                                  <button
-                                    type="button"
-                                    disabled={actionLoadingId === r.id}
-                                    onClick={() => executeDeleteResort(r.id)}
-                                    className="bg-rose-500 text-white text-[10px] font-bold py-1 px-2.5 rounded cursor-pointer"
-                                  >
-                                    Delete
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setDeletingResortId(null)}
-                                    className="bg-white/10 text-white text-[10px] font-bold py-1 px-2.5 rounded cursor-pointer"
-                                  >
-                                    No
-                                  </button>
-                                </div>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => setDeletingResortId(r.id)}
-                                  className="text-rose-400 hover:text-rose-300 p-1.5 rounded-lg hover:bg-rose-500/10 cursor-pointer"
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <PaginationFooter
-                    currentPage={resortPage}
-                    totalPages={totalResortPages}
-                    onPageChange={setResortPage}
-                    totalItems={filteredResorts.length}
-                  />
-                </div>
+                <AdminResortsTab
+                  resortsList={resortsList}
+                  filteredResortsCount={filteredResorts.length}
+                  paginatedResorts={paginatedResorts}
+                  resortSearchQuery={resortSearchQuery}
+                  setResortSearchQuery={setResortSearchQuery}
+                  resortPage={resortPage}
+                  setResortPage={setResortPage}
+                  totalResortPages={totalResortPages}
+                  tabLoading={tabLoading}
+                  deletingResortId={deletingResortId}
+                  setDeletingResortId={setDeletingResortId}
+                  actionLoadingId={actionLoadingId}
+                  onExecuteDeleteResort={executeDeleteResort}
+                />
               )}
             </div>
           )}
@@ -3595,528 +2176,101 @@ function DashboardContent() {
       </main>
 
       {/* ─── MODALS ─── */}
+      <BookingDetailModal
+        booking={selectedDetailBooking}
+        actionLoadingId={actionLoadingId}
+        onClose={() => setSelectedDetailBooking(null)}
+        onBookingAction={handleBookingAction}
+        onCancelBooking={handleCancelBooking}
+      />
 
-      {/* Booking Detail Modal */}
-      {selectedDetailBooking && (
-        <ModalWrapper
-          title="Reservation Details"
-          onClose={() => setSelectedDetailBooking(null)}
-        >
-          <div className="space-y-4 text-xs">
-            <div className="p-4 rounded-xl bg-[#141414] border border-white/8 space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="font-bold text-white text-sm">
-                  {selectedDetailBooking.guest?.fullName}
-                </span>
-                <StatusBadge status={selectedDetailBooking.status} />
-              </div>
-              <span className="block text-[#8A8A8A]">{selectedDetailBooking.guest?.email}</span>
-              {selectedDetailBooking.guest?.phone && (
-                <span className="block text-[#A0A0A0]">
-                  Phone: {selectedDetailBooking.guest.phone}
-                </span>
-              )}
-            </div>
+      <AssignTaskModal
+        open={assignModalOpen}
+        onClose={() => setAssignModalOpen(false)}
+        onSubmit={handleAssignTask}
+        assignRoomId={assignRoomId}
+        setAssignRoomId={setAssignRoomId}
+        assignStaffId={assignStaffId}
+        setAssignStaffId={setAssignStaffId}
+        assignTaskType={assignTaskType}
+        setAssignTaskType={setAssignTaskType}
+        hkRooms={hkRooms}
+        hkStaff={hkStaff}
+        assignLoading={assignLoading}
+      />
 
-            <div className="p-4 rounded-xl bg-[#141414] border border-white/8 space-y-1.5">
-              <div className="flex justify-between">
-                <span className="text-[#8A8A8A]">Resort</span>
-                <span className="text-white font-semibold">
-                  {selectedDetailBooking.room?.resort?.name}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#8A8A8A]">Suite Unit</span>
-                <span className="text-brand-accent font-mono font-bold">
-                  Room {selectedDetailBooking.room?.roomNum} ({selectedDetailBooking.room?.roomType?.name})
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#8A8A8A]">Dates</span>
-                <span className="text-white font-mono">
-                  {new Date(selectedDetailBooking.checkIn).toLocaleDateString()} –{' '}
-                  {new Date(selectedDetailBooking.checkOut).toLocaleDateString()}
-                </span>
-              </div>
-              <div className="flex justify-between pt-2 border-t border-white/8">
-                <span className="text-[#8A8A8A]">Total Amount</span>
-                <span className="text-brand-accent font-bold font-mono text-sm">
-                  ${Number(selectedDetailBooking.totalAmount).toFixed(2)}
-                </span>
-              </div>
-            </div>
+      <RegisterStaffModal
+        open={staffModalOpen}
+        onClose={() => setStaffModalOpen(false)}
+        onSubmit={handleRegisterStaff}
+        newStaffName={newStaffName}
+        setNewStaffName={setNewStaffName}
+        newStaffEmail={newStaffEmail}
+        setNewStaffEmail={setNewStaffEmail}
+        newStaffPassword={newStaffPassword}
+        setNewStaffPassword={setNewStaffPassword}
+        newStaffRole={newStaffRole}
+        setNewStaffRole={setNewStaffRole}
+        newStaffShift={newStaffShift}
+        setNewStaffShift={setNewStaffShift}
+        newStaffDeptId={newStaffDeptId}
+        setNewStaffDeptId={setNewStaffDeptId}
+        rolesList={rolesList}
+        depts={depts}
+        staffLoading={staffLoading}
+      />
 
-            {selectedDetailBooking.status === 'CONFIRMED' && (
-              <button
-                type="button"
-                disabled={actionLoadingId === selectedDetailBooking.id}
-                onClick={() => handleBookingAction(selectedDetailBooking.id, 'CANCEL_MID_STAY')}
-                className="w-full py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 font-bold uppercase text-[10px] tracking-wider cursor-pointer"
-              >
-                Mid-Stay Truncate &amp; Prorated Refund
-              </button>
-            )}
-          </div>
-        </ModalWrapper>
-      )}
+      <CreateRoleModal
+        open={roleModalOpen}
+        onClose={() => setRoleModalOpen(false)}
+        onSubmit={handleCreateRole}
+        newRoleName={newRoleName}
+        setNewRoleName={setNewRoleName}
+        newRoleDesc={newRoleDesc}
+        setNewRoleDesc={setNewRoleDesc}
+        newRolePermissions={newRolePermissions}
+        setNewRolePermissions={setNewRolePermissions}
+        roleMsg={roleMsg}
+        roleLoading={roleLoading}
+      />
 
-      {/* Assign Task Modal */}
-      {assignModalOpen && (
-        <ModalWrapper
-          title="Assign Cleaning / Repair Task"
-          onClose={() => setAssignModalOpen(false)}
-        >
-          <form onSubmit={handleAssignTask} className="space-y-4 text-xs">
-            <div>
-              <label className="block text-[10px] font-bold uppercase text-[#8A8A8A] mb-1">
-                Select Room
-              </label>
-              <select
-                value={assignRoomId}
-                onChange={(e) => setAssignRoomId(e.target.value)}
-                className="w-full bg-[#141414] border border-white/10 text-white rounded-xl p-3"
-              >
-                {hkRooms.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    Room {r.roomNum} — {r.resort?.name || 'Resort'} ({r.status})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase text-[#8A8A8A] mb-1">
-                Select Operator Staff
-              </label>
-              <select
-                value={assignStaffId}
-                onChange={(e) => setAssignStaffId(e.target.value)}
-                className="w-full bg-[#141414] border border-white/10 text-white rounded-xl p-3"
-              >
-                {hkStaff.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.fullName || s.name} ({s.role})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase text-[#8A8A8A] mb-1">
-                Task Type
-              </label>
-              <select
-                value={assignTaskType}
-                onChange={(e) => setAssignTaskType(e.target.value)}
-                className="w-full bg-[#141414] border border-white/10 text-white rounded-xl p-3"
-              >
-                <option value="Turnover Cleaning">Turnover Cleaning</option>
-                <option value="Deep Sweep">Deep Sweep</option>
-                <option value="Repair">Maintenance Repair</option>
-              </select>
-            </div>
-            <button
-              disabled={assignLoading}
-              type="submit"
-              className="w-full bg-brand-accent hover:bg-brand-accent-hover text-white py-3 rounded-xl font-bold uppercase text-xs cursor-pointer"
-            >
-              {assignLoading ? 'Assigning...' : 'Dispatch Task'}
-            </button>
-          </form>
-        </ModalWrapper>
-      )}
+      <AddServiceModal
+        open={serviceModalOpen}
+        onClose={() => setServiceModalOpen(false)}
+        onSubmit={handleCreateService}
+        newServiceName={newServiceName}
+        setNewServiceName={setNewServiceName}
+        newServiceCategory={newServiceCategory}
+        setNewServiceCategory={setNewServiceCategory}
+        newServicePrice={newServicePrice}
+        setNewServicePrice={setNewServicePrice}
+        serviceMsg={serviceMsg}
+        serviceLoading={serviceLoading}
+      />
 
-      {/* Add Staff Modal */}
-      {staffModalOpen && (
-        <ModalWrapper
-          title="Register Staff Operator"
-          onClose={() => setStaffModalOpen(false)}
-        >
-          <form onSubmit={handleRegisterStaff} className="space-y-4 text-xs">
-            <input
-              type="text"
-              placeholder="Full Name"
-              value={newStaffName}
-              onChange={(e) => setNewStaffName(e.target.value)}
-              required
-              className="w-full bg-[#141414] border border-white/10 text-white rounded-xl p-3"
-            />
-            <input
-              type="email"
-              placeholder="Email Address"
-              value={newStaffEmail}
-              onChange={(e) => setNewStaffEmail(e.target.value)}
-              required
-              className="w-full bg-[#141414] border border-white/10 text-white rounded-xl p-3"
-            />
-            <input
-              type="password"
-              placeholder="Password"
-              value={newStaffPassword}
-              onChange={(e) => setNewStaffPassword(e.target.value)}
-              required
-              className="w-full bg-[#141414] border border-white/10 text-white rounded-xl p-3"
-            />
-            <div>
-              <label className="block text-[10px] font-bold uppercase text-[#8A8A8A] mb-1">
-                Department
-              </label>
-              <select
-                value={newStaffDeptId}
-                onChange={(e) => setNewStaffDeptId(e.target.value)}
-                required
-                className="w-full bg-[#141414] border border-white/10 text-white rounded-xl p-3"
-              >
-                {depts.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <select
-                value={newStaffRole}
-                onChange={(e) => setNewStaffRole(e.target.value)}
-                className="bg-[#141414] border border-white/10 text-white rounded-xl p-3"
-              >
-                {rolesList.length > 0 ? (
-                  rolesList.map((r) => (
-                    <option key={r.id} value={r.name}>
-                      {r.name.replace(/_/g, ' ')}
-                    </option>
-                  ))
-                ) : (
-                  <>
-                    <option value="STAFF">Staff</option>
-                    <option value="ADMIN">Admin</option>
-                  </>
-                )}
-              </select>
-              <select
-                value={newStaffShift}
-                onChange={(e) => setNewStaffShift(e.target.value)}
-                className="bg-[#141414] border border-white/10 text-white rounded-xl p-3"
-              >
-                <option value="Day">Day Shift</option>
-                <option value="Night">Night Shift</option>
-              </select>
-            </div>
-            <button
-              disabled={staffLoading}
-              type="submit"
-              className="w-full bg-brand-accent hover:bg-brand-accent-hover text-white py-3 rounded-xl font-bold uppercase text-xs cursor-pointer"
-            >
-              {staffLoading ? 'Registering...' : 'Register Operator'}
-            </button>
-          </form>
-        </ModalWrapper>
-      )}
+      <CreateDeptModal
+        open={deptModalOpen}
+        onClose={() => setDeptModalOpen(false)}
+        onSubmit={handleCreateDept}
+        newDeptName={newDeptName}
+        setNewDeptName={setNewDeptName}
+        newDeptManager={newDeptManager}
+        setNewDeptManager={setNewDeptManager}
+        deptLoading={deptLoading}
+      />
 
-      {/* Add Role Modal */}
-      {roleModalOpen && (
-        <ModalWrapper
-          title="Create Custom Staff Role"
-          onClose={() => setRoleModalOpen(false)}
-        >
-          {roleMsg && <p className="text-rose-400 text-xs font-semibold">{roleMsg}</p>}
-          <form onSubmit={handleCreateRole} className="space-y-4 text-xs">
-            <div>
-              <label className="block text-[#8A8A8A] uppercase font-bold text-[10px] mb-1">
-                Role Title Name
-              </label>
-              <input
-                type="text"
-                required
-                placeholder="e.g. SPA_DIRECTOR"
-                value={newRoleName}
-                onChange={(e) => setNewRoleName(e.target.value)}
-                className="w-full bg-[#141414] border border-white/10 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-brand-accent"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[#8A8A8A] uppercase font-bold text-[10px] mb-1">
-                Description
-              </label>
-              <textarea
-                rows={2}
-                placeholder="Describe staff duties and operational scope..."
-                value={newRoleDesc}
-                onChange={(e) => setNewRoleDesc(e.target.value)}
-                className="w-full bg-[#141414] border border-white/10 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-brand-accent resize-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[#8A8A8A] uppercase font-bold text-[10px] mb-2">
-                Permissions
-              </label>
-              <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto pr-1">
-                {[
-                  'MANAGE_BOOKINGS',
-                  'HOUSEKEEPING',
-                  'FINANCE_ACCESS',
-                  'STAFF_MANAGEMENT',
-                  'DEPT_MANAGEMENT',
-                  'MANAGE_SERVICES',
-                  'PROPERTIES_MANAGEMENT',
-                ].map((perm) => (
-                  <label
-                    key={perm}
-                    className="flex items-center gap-2 bg-[#141414] p-2 rounded-lg cursor-pointer border border-white/8"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={newRolePermissions.includes(perm)}
-                      onChange={(e) => {
-                        if (e.target.checked)
-                          setNewRolePermissions((prev) => [...prev, perm]);
-                        else
-                          setNewRolePermissions((prev) => prev.filter((p) => p !== perm));
-                      }}
-                    />
-                    <span className="text-[10px] font-mono text-[#D6D3CE] truncate">{perm}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setRoleModalOpen(false)}
-                className="px-4 py-2 rounded-xl border border-white/12 text-white font-bold uppercase text-[10px] cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={roleLoading}
-                className="px-5 py-2 rounded-xl bg-brand-accent hover:bg-brand-accent-hover text-white font-bold uppercase text-[10px] cursor-pointer"
-              >
-                {roleLoading ? 'Creating...' : 'Create Role'}
-              </button>
-            </div>
-          </form>
-        </ModalWrapper>
-      )}
-
-      {/* Add Service Modal */}
-      {serviceModalOpen && (
-        <ModalWrapper
-          title="Add Resort Experience Service"
-          onClose={() => setServiceModalOpen(false)}
-        >
-          {serviceMsg && <p className="text-rose-400 text-xs font-semibold">{serviceMsg}</p>}
-          <form onSubmit={handleCreateService} className="space-y-4 text-xs">
-            <div>
-              <label className="block text-[#8A8A8A] uppercase font-bold text-[10px] mb-1">
-                Service Title
-              </label>
-              <input
-                type="text"
-                required
-                placeholder="e.g. Sunset Yacht Cruise"
-                value={newServiceName}
-                onChange={(e) => setNewServiceName(e.target.value)}
-                className="w-full bg-[#141414] border border-white/10 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-brand-accent"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[#8A8A8A] uppercase font-bold text-[10px] mb-1">
-                Category
-              </label>
-              <select
-                value={newServiceCategory}
-                onChange={(e) => setNewServiceCategory(e.target.value)}
-                className="w-full bg-[#141414] border border-white/10 text-white rounded-xl p-3"
-              >
-                <option value="Wellness & Spa">Wellness &amp; Spa</option>
-                <option value="Dining & Culinary">Dining &amp; Culinary</option>
-                <option value="Excursions & Water Sports">Excursions &amp; Water Sports</option>
-                <option value="VIP Logistics">VIP Logistics</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-[#8A8A8A] uppercase font-bold text-[10px] mb-1">
-                Price ($ USD)
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                required
-                placeholder="150.00"
-                value={newServicePrice}
-                onChange={(e) => setNewServicePrice(e.target.value)}
-                className="w-full bg-[#141414] border border-white/10 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-brand-accent"
-              />
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setServiceModalOpen(false)}
-                className="px-4 py-2 rounded-xl border border-white/12 text-white font-bold uppercase text-[10px] cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={serviceLoading}
-                className="px-5 py-2 rounded-xl bg-brand-accent hover:bg-brand-accent-hover text-white font-bold uppercase text-[10px] cursor-pointer"
-              >
-                {serviceLoading ? 'Creating...' : 'Add Service'}
-              </button>
-            </div>
-          </form>
-        </ModalWrapper>
-      )}
-
-      {/* Add Dept Modal */}
-      {deptModalOpen && (
-        <ModalWrapper
-          title="Create Department"
-          onClose={() => setDeptModalOpen(false)}
-        >
-          <form onSubmit={handleCreateDept} className="space-y-4 text-xs">
-            <input
-              type="text"
-              placeholder="Department Name"
-              value={newDeptName}
-              onChange={(e) => setNewDeptName(e.target.value)}
-              required
-              className="w-full bg-[#141414] border border-white/10 text-white rounded-xl p-3"
-            />
-            <input
-              type="text"
-              placeholder="Manager / Department Head"
-              value={newDeptManager}
-              onChange={(e) => setNewDeptManager(e.target.value)}
-              required
-              className="w-full bg-[#141414] border border-white/10 text-white rounded-xl p-3"
-            />
-            <button
-              disabled={deptLoading}
-              type="submit"
-              className="w-full bg-brand-accent hover:bg-brand-accent-hover text-white py-3 rounded-xl font-bold uppercase text-xs cursor-pointer"
-            >
-              {deptLoading ? 'Creating...' : 'Create Department'}
-            </button>
-          </form>
-        </ModalWrapper>
-      )}
-
-      {/* Tiered Cancellation Modal */}
-      {confirmCancelBooking &&
-        (() => {
-          const checkInTime = new Date(confirmCancelBooking.checkIn).getTime();
-          const daysRemaining = Math.max(
-            0,
-            Math.ceil((checkInTime - (cancelOpenedAt || checkInTime)) / (1000 * 60 * 60 * 24))
-          );
-
-          let refundPct = 100;
-          let badgeColor = 'bg-emerald-500/12 border-emerald-500/30 text-emerald-400';
-          let badgeText = '100% Full Refund Eligible';
-
-          if (confirmCancelBooking.status === 'CONFIRMED') {
-            if (daysRemaining >= 7) {
-              refundPct = 100;
-              badgeText = '100% Full Refund Eligible (>= 7 Days Notice)';
-            } else if (daysRemaining >= 3) {
-              refundPct = 95;
-              badgeColor = 'bg-brand-accent/15 border-brand-accent/35 text-brand-accent';
-              badgeText = '95% Refund (5% Fee, 3–7 Days Notice)';
-            } else {
-              refundPct = 90;
-              badgeColor = 'bg-brand-accent/15 border-brand-accent/35 text-brand-accent';
-              badgeText = '90% Refund (10% Fee, < 72h Notice)';
-            }
-          }
-
-          const totalPaid = Number(confirmCancelBooking.totalAmount);
-          const refundAmt = (totalPaid * refundPct) / 100;
-          const retentionFee = totalPaid - refundAmt;
-
-          return (
-            <ModalWrapper
-              title="Confirm Reservation Cancellation"
-              onClose={() => setConfirmCancelBooking(null)}
-            >
-              <div className="space-y-4 text-xs">
-                <div className="p-3.5 rounded-xl bg-[#141414] border border-white/8 space-y-1">
-                  <span className="block font-bold text-white text-sm">
-                    Room {confirmCancelBooking.room?.roomNum} &bull;{' '}
-                    {confirmCancelBooking.room?.roomType?.name}
-                  </span>
-                  <span className="block text-[#8A8A8A]">
-                    {new Date(confirmCancelBooking.checkIn).toLocaleDateString()} –{' '}
-                    {new Date(confirmCancelBooking.checkOut).toLocaleDateString()}
-                  </span>
-                  <span className="block text-[10px] text-brand-accent font-bold">
-                    {daysRemaining} days remaining until check-in
-                  </span>
-                </div>
-
-                <div
-                  className={`p-3 rounded-xl border text-center font-bold uppercase tracking-wider text-[10px] ${badgeColor}`}
-                >
-                  {badgeText}
-                </div>
-
-                <div className="p-4 rounded-xl bg-[#141414] border border-white/8 space-y-2">
-                  <div className="flex justify-between text-[#8A8A8A]">
-                    <span>Total Amount:</span>
-                    <span className="font-bold text-white font-mono">${totalPaid.toFixed(2)}</span>
-                  </div>
-                  <div className="flex justify-between text-rose-400">
-                    <span>Retention Fee ({100 - refundPct}%):</span>
-                    <span className="font-bold font-mono">-${retentionFee.toFixed(2)}</span>
-                  </div>
-                  <div className="pt-2 border-t border-white/10 flex justify-between font-bold text-sm text-emerald-400">
-                    <span>Net Refund ({refundPct}%):</span>
-                    <span className="font-mono">${refundAmt.toFixed(2)}</span>
-                  </div>
-                </div>
-
-                <label className="flex items-start gap-2 pt-1 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={cancelAgreed}
-                    onChange={(e) => setCancelAgreed(e.target.checked)}
-                    className="mt-0.5"
-                  />
-                  <span className="text-[11px] text-white">
-                    I accept the cancellation refund policy terms.
-                  </span>
-                </label>
-
-                <div className="flex justify-end gap-2.5 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setConfirmCancelBooking(null)}
-                    className="px-4 py-2.5 rounded-xl border border-white/12 text-white font-bold uppercase text-[10px] cursor-pointer"
-                  >
-                    Keep Stay
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!cancelAgreed || actionLoadingId === confirmCancelBooking.id}
-                    onClick={() => {
-                      const targetId = confirmCancelBooking.id;
-                      setConfirmCancelBooking(null);
-                      handleCancelBooking(targetId);
-                    }}
-                    className="px-5 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 disabled:opacity-35 text-white font-bold uppercase text-[10px] cursor-pointer"
-                  >
-                    Confirm Cancel
-                  </button>
-                </div>
-              </div>
-            </ModalWrapper>
-          );
-        })()}
+      <CancellationModal
+        booking={confirmCancelBooking}
+        cancelOpenedAt={cancelOpenedAt}
+        cancelAgreed={cancelAgreed}
+        setCancelAgreed={setCancelAgreed}
+        actionLoadingId={actionLoadingId}
+        onClose={() => setConfirmCancelBooking(null)}
+        onConfirm={(targetId) => {
+          setConfirmCancelBooking(null);
+          handleCancelBooking(targetId);
+        }}
+      />
     </div>
   );
 }
@@ -4133,224 +2287,5 @@ export default function DashboardPage() {
     >
       <DashboardContent />
     </Suspense>
-  );
-}
-
-function SidebarNav({
-  activeTab,
-  setActiveTab,
-  guestTab,
-  setGuestTab,
-  staffTab,
-  setStaffTab,
-  userRole,
-  collapsed,
-}: {
-  activeTab: AdminTab;
-  setActiveTab: (t: AdminTab) => void;
-  guestTab: GuestTab;
-  setGuestTab: (t: GuestTab) => void;
-  staffTab: StaffTab;
-  setStaffTab: (t: StaffTab) => void;
-  userRole: string;
-  collapsed: boolean;
-}) {
-  if (userRole === 'ADMIN') {
-    const tabs: { id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-      { id: 'overview', label: 'Overview', icon: Activity },
-      { id: 'bookings', label: 'Bookings Desk', icon: Calendar },
-      { id: 'rooms', label: 'Housekeeping', icon: Building },
-      { id: 'staff', label: 'Staffing', icon: Users },
-      { id: 'roles', label: 'Roles & Access', icon: ShieldCheck },
-      { id: 'depts', label: 'Departments', icon: Layers },
-      { id: 'services', label: 'Services Catalog', icon: Sparkles },
-      { id: 'finance', label: 'Ledgers', icon: DollarSign },
-      { id: 'audits', label: 'Audits', icon: FileSpreadsheet },
-      { id: 'resorts', label: 'Properties', icon: Compass },
-    ];
-
-    return (
-      <nav className="space-y-1 select-none">
-        {tabs.map((t) => {
-          const Icon = t.icon;
-          const isActive = activeTab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setActiveTab(t.id)}
-              className={`flex items-center gap-3 w-full px-3.5 py-2.5 rounded-xl text-[11px] uppercase font-bold transition-all text-left cursor-pointer ${
-                isActive
-                  ? 'bg-brand-accent text-white shadow-lg shadow-brand-accent/20'
-                  : 'text-[#8A8A8A] hover:text-white hover:bg-white/5'
-              } ${collapsed ? 'justify-center px-0' : ''}`}
-              title={collapsed ? t.label : undefined}
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              {!collapsed && <span className="truncate">{t.label}</span>}
-            </button>
-          );
-        })}
-      </nav>
-    );
-  }
-
-  if (userRole === 'STAFF') {
-    const staffTabs: { id: StaffTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-      { id: 'queue', label: 'Task Queue', icon: Activity },
-      { id: 'profile', label: 'My Profile', icon: User },
-    ];
-
-    return (
-      <nav className="space-y-1 select-none">
-        {staffTabs.map((t) => {
-          const Icon = t.icon;
-          const isActive = staffTab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setStaffTab(t.id)}
-              className={`flex items-center gap-3 w-full px-3.5 py-2.5 rounded-xl text-[11px] uppercase font-bold transition-all text-left cursor-pointer ${
-                isActive
-                  ? 'bg-brand-accent text-white shadow-lg shadow-brand-accent/20'
-                  : 'text-[#8A8A8A] hover:text-white hover:bg-white/5'
-              } ${collapsed ? 'justify-center px-0' : ''}`}
-              title={collapsed ? t.label : undefined}
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              {!collapsed && <span>{t.label}</span>}
-            </button>
-          );
-        })}
-      </nav>
-    );
-  }
-
-  const guestTabs: { id: GuestTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-    { id: 'reservations', label: 'My Bookings', icon: Calendar },
-    { id: 'favorites', label: 'Saved Favorites', icon: Sparkles },
-    { id: 'profile', label: 'My Profile', icon: User },
-  ];
-
-  return (
-    <nav className="space-y-1 select-none">
-      {guestTabs.map((t) => {
-        const Icon = t.icon;
-        const isActive = guestTab === t.id;
-        return (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setGuestTab(t.id)}
-            className={`flex items-center gap-3 w-full px-3.5 py-2.5 rounded-xl text-[11px] uppercase font-bold transition-all text-left cursor-pointer ${
-              isActive
-                ? 'bg-brand-accent text-white shadow-lg shadow-brand-accent/20'
-                : 'text-[#8A8A8A] hover:text-white hover:bg-white/5'
-            } ${collapsed ? 'justify-center px-0' : ''}`}
-            title={collapsed ? t.label : undefined}
-          >
-            <Icon className="h-4 w-4 shrink-0" />
-            {!collapsed && <span>{t.label}</span>}
-          </button>
-        );
-      })}
-    </nav>
-  );
-}
-
-function PaginationFooter({
-  currentPage,
-  totalPages,
-  onPageChange,
-  totalItems,
-}: {
-  currentPage: number;
-  totalPages: number;
-  onPageChange: (p: number) => void;
-  totalItems: number;
-}) {
-  return (
-    <div className="shrink-0 pt-4 border-t border-white/8 flex flex-col sm:flex-row justify-between items-center gap-3 select-none">
-      <span className="text-[11px] text-[#8A8A8A]">
-        Page <strong className="text-white font-mono">{currentPage}</strong> of{' '}
-        <strong className="text-white font-mono">{totalPages}</strong> ({totalItems} items)
-      </span>
-      <div className="flex items-center gap-1.5">
-        <button
-          type="button"
-          disabled={currentPage === 1}
-          onClick={() => onPageChange(currentPage - 1)}
-          className="p-2 rounded-lg bg-white/5 border border-white/10 text-white disabled:opacity-30 hover:bg-white/10 cursor-pointer"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
-        <div className="flex items-center gap-1">
-          {getPageWindow(currentPage, totalPages).map((item, idx) =>
-            item === 'ellipsis' ? (
-              <span key={`el-${idx}`} className="px-1.5 text-[#666] text-xs">
-                &hellip;
-              </span>
-            ) : (
-              <button
-                key={item}
-                type="button"
-                onClick={() => onPageChange(item)}
-                className={`w-7 h-7 rounded-lg text-xs font-bold font-mono transition-all cursor-pointer ${
-                  currentPage === item
-                    ? 'bg-brand-accent text-white'
-                    : 'bg-white/5 text-[#8A8A8A] hover:text-white'
-                }`}
-              >
-                {item}
-              </button>
-            )
-          )}
-        </div>
-        <button
-          type="button"
-          disabled={currentPage === totalPages}
-          onClick={() => onPageChange(currentPage + 1)}
-          className="p-2 rounded-lg bg-white/5 border border-white/10 text-white disabled:opacity-30 hover:bg-white/10 cursor-pointer"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function ModalWrapper({
-  title,
-  children,
-  onClose,
-}: {
-  title: string;
-  children: React.ReactNode;
-  onClose: () => void;
-}) {
-  return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-modal-fade"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="bg-[#1A1A1A] border border-white/12 rounded-2xl p-5 sm:p-7 max-w-md w-full space-y-5 shadow-2xl animate-modal-zoom relative max-h-[90vh] overflow-y-auto"
-      >
-        <div className="flex justify-between items-center border-b border-white/8 pb-3.5">
-          <h3 className="font-heading text-xl text-white">{title}</h3>
-          <button
-            type="button"
-            aria-label="Close modal"
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-[#8A8A8A] hover:text-white cursor-pointer"
-          >
-            <X className="h-4.5 w-4.5" />
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
   );
 }
